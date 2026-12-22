@@ -143,7 +143,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;text-align:left;
 </style></head><body data-seite="menue">
 <canvas id="kulisse" aria-hidden="true"></canvas><main id="seite"></main><footer id="status"></footer><canvas id="konfetti" hidden aria-hidden="true"></canvas><div id="dialog" hidden></div><div id="meldung" role="status" hidden></div>
 <noscript>HRML braucht JavaScript.</noscript>
-<script>window.HRML_VERSION="1.0";window.HRML_HASH=location.hash;</script>
+<script>window.HRML_VERSION="1.1";window.HRML_HASH=location.hash;</script>
 <script>/* src/fremd/qrcode.js */
 //---------------------------------------------------------------------
 //
@@ -3176,6 +3176,8 @@ var qrcode = function() {
 /* © 2026 Christian Prager (CP). Alle Rechte vorbehalten. */
 /* HRML – Verbindung. Drei Schichten:
    1. Vermittler: kurze Nachrichten über das Internet, damit sich die Geräte finden (mehrere Dienste gleichzeitig, einer reicht).
+      MQTT-Dienste tragen beliebige kleine Nachrichten (auch den Umweg). Der PeerJS-Dienst nimmt nur echte Verbindungsanfragen an
+      (Angebot, Antwort, Kandidaten) und trennt sonst; er wird genau so benutzt und ist wichtig, weil er auf dem normalen Web-Port liegt.
    2. Leitung: direkte Verbindung zwischen Gastgeber und Mitspieler (WebRTC), im selben WLAN ohne Umweg.
    3. Umweg: klappt die direkte Leitung nicht, laufen die Spieldaten verschlüsselt über den Vermittler.
    Der Code der Lobby ist zugleich der Schlüssel für alles, was über Vermittler läuft. */
@@ -3213,17 +3215,17 @@ var qrcode = function() {
   class PeerDienst extends Sender {
     constructor(d, id) { super(); this.d = d; this.id = id; this.offen = false; this.zu = false; this._start(); }
     _start() {
-      let w; try { w = this.ws = new WebSocket(this.d.url + '?key=peerjs&id=' + encodeURIComponent(this.id) + '&token=' + zufall(10, 'abcdefghijkmnpqrstuvwxyz') + '&version=1.5.5'); } catch (e) { return this.melde('aus', e.message); }
+      this.belegt = false; let w; try { w = this.ws = new WebSocket(this.d.url + '?key=peerjs&id=' + encodeURIComponent(this.id) + '&token=' + zufall(10, 'abcdefghijkmnpqrstuvwxyz') + '&version=1.5.5'); } catch (e) { return this.melde('aus', e.message); }
       w.onmessage = m => {
         let j; try { j = JSON.parse(m.data); } catch (e) { return; }
         if (j.type === 'OPEN') { this.offen = true; this._puls = setInterval(() => { if (w.readyState === 1) w.send('{"type":"HEARTBEAT"}'); }, 5000); this.melde('auf'); }
         else if (j.type === 'ID-TAKEN') { this.belegt = true; this.melde('belegt'); w.close(); }
-        else if (j.type === 'OFFER' && j.payload && typeof j.payload.h === 'string') this.melde('daten', j.payload.h);
+        else if ((j.type === 'OFFER' || j.type === 'ANSWER' || j.type === 'CANDIDATE') && j.payload) this.melde('peer', j.type, j.src, j.payload);
       };
-      w.onclose = () => { clearInterval(this._puls); const war = this.offen; this.offen = false; if (!this.zu) { this.melde('aus', war ? 'getrennt' : 'keine Antwort'); if (!this.belegt) setTimeout(() => this.zu || this._start(), war ? 1200 : 5000); } };
+      w.onclose = () => { clearInterval(this._puls); const war = this.offen; this.offen = false; if (!this.zu) { this.melde('aus', war ? 'getrennt' : 'keine Antwort'); setTimeout(() => this.zu || this._start(), this.belegt ? 6000 : war ? 1200 : 5000); } };
       w.onerror = () => { };
     }
-    schick(ziele, text) { if (this.offen && this.ws.readyState === 1) for (const z of ziele) this.ws.send(JSON.stringify({ type: 'OFFER', dst: z.peer, payload: { h: text } })); }
+    sende(type, dst, payload) { if (this.offen && this.ws.readyState === 1) this.ws.send(JSON.stringify({ type, payload, dst })); }
     schluss() { this.zu = true; clearInterval(this._puls); try { this.ws.close(); } catch (e) { } }
   }
 
@@ -3250,7 +3252,7 @@ var qrcode = function() {
       w.onclose = () => { clearInterval(this._puls); const war = this.offen; this.offen = false; if (!this.zu) { this.melde('aus', war ? 'getrennt' : 'keine Antwort'); setTimeout(() => this.zu || this._start(), war ? 1200 : 5000); } };
       w.onerror = () => { };
     }
-    schick(ziele, text) { if (this.offen && this.ws.readyState === 1) for (const t of new Set(ziele.map(z => z.thema))) this.ws.send(mpaket(0x30, mstr(t), te.encode(text))); }
+    schick(ziele, text) { if (this.offen && this.ws.readyState === 1) for (const t of new Set(ziele)) this.ws.send(mpaket(0x30, mstr(t), te.encode(text))); }
     schluss() { this.zu = true; clearInterval(this._puls); try { this.ws.close(); } catch (e) { } }
   }
 
@@ -3262,17 +3264,19 @@ var qrcode = function() {
       this.key = await crypto.subtle.importKey('raw', await sha('hrml-schluessel|' + this.code), 'AES-GCM', false, ['encrypt', 'decrypt']);
       if (this.zu) return;
       const themen = ['hrml1/' + this.h + '/' + this.id]; if (this.gastgeber) themen.push('hrml1/' + this.h + '/gast');
-      const pid = this.gastgeber ? 'hrml' + this.h + 'g' + this.gen : 'hrmlc' + this.id;
+      const pid = this.gastgeber ? this.gastPeer(this.gen) : 'hrmlc' + neueId();
       for (const d of opt.dienste) {
         const s = d.art === 'peer' ? new PeerDienst(d, pid) : new MqttDienst(d, this.id, themen);
-        s.on('auf', () => { log(d.name + ' verbunden'); this.melde('auf', d); }).on('aus', g => { log(d.name + ': ' + g); this.melde('aus', d, g); }).on('belegt', () => this.melde('belegt', d)).on('daten', t => this._rein(t));
+        s.on('auf', () => { log(d.name + ' verbunden'); this.melde('auf', d); }).on('aus', g => { log(d.name + ': ' + g); this.melde('aus', d, g); }).on('belegt', () => this.melde('belegt', d)).on('daten', t => this._rein(t)).on('peer', (typ, von, p) => { if (!this.zu) this.melde('peer', typ, von, p); });
+        if (s instanceof PeerDienst) this.peer = s;
         this.dienste.push(s);
       }
     }
     get offen() { return this.dienste.some(d => d.offen); }
+    get offenM() { return this.dienste.some(d => d.offen && d instanceof MqttDienst); }
+    gastPeer(gen) { return 'hrml' + this.h + 'g' + gen; }
     _ziele(an) {
-      if (an === '*') return [1, 2, 3, 4, 5].map(g => ({ peer: 'hrml' + this.h + 'g' + g, thema: 'hrml1/' + this.h + '/gast' }));
-      return [{ peer: 'hrmlc' + an, thema: 'hrml1/' + this.h + '/' + an }, ...(this.gastgeber ? [] : [1, 2, 3, 4, 5].map(g => ({ peer: 'hrml' + this.h + 'g' + g, thema: 'hrml1/' + this.h + '/' + an })))];
+      return ['hrml1/' + this.h + '/' + (an === '*' ? 'gast' : an)];
     }
     async schick(an, obj, sparsam) {
       if (!this.key || this.zu) return;
@@ -3281,13 +3285,12 @@ var qrcode = function() {
       let s = ''; for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode(...a.subarray(i, i + 8192));
       const text = btoa(s), z = this._ziele(an);
       /* Spieldaten auf dem Umweg nur über einen MQTT-Dienst, sonst käme alles mehrfach an */
-      const l = sparsam ? this._umwegDienst(an) : this.dienste;
+      const l = sparsam ? this._umwegDienst(an) : this.dienste.filter(d => d instanceof MqttDienst);
       for (const d of l) d.schick(z, text);
     }
     /* den Dienst nehmen, den beide Seiten gerade offen haben */
     _umwegDienst(an) {
-      const p = this.partner.get(an), o = this.dienste.filter((d, i) => d.offen && (!p || p.includes(i))), a = o.length ? o : this.dienste.filter(d => d.offen);
-      return [a.find(d => d instanceof MqttDienst) || a[0]].filter(Boolean);
+      const p = this.partner.get(an), m = d => d.offen && d instanceof MqttDienst; return [this.dienste.find((d, i) => m(d) && (!p || p.includes(i))) || this.dienste.find(m)].filter(Boolean);
     }
     async _rein(text) {
       let o; try { const b = atob(text), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); o = JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: a.subarray(0, 12) }, this.key, a.subarray(12)))); } catch (e) { return; }
@@ -3322,11 +3325,11 @@ var qrcode = function() {
 
   /* ---------- Leitung zu einem Gerät ---------- */
   class Leitung extends Sender {
-    constructor(raum, ziel, anrufer, sid) {
-      super(); this.raum = raum; this.ziel = ziel; this.anrufer = anrufer; this.sid = sid; this.art = 'aus'; this.zuletzt = performance.now(); this.wartend = []; this.zu = false; this.ping = 0; this.folge = 0;
+    constructor(raum, ziel, anrufer, sid, peer) {      // peer: { ziele: [Kennungen], meta } = Aufbau über den PeerJS-Dienst
+      super(); this.peer = peer || null; this.raum = raum; this.ziel = ziel; this.anrufer = anrufer; this.sid = sid; this.art = 'aus'; this.zuletzt = performance.now(); this.wartend = []; this.zu = false; this.ping = 0; this.folge = 0;
       if (opt.direktVerbieten || !W.RTCPeerConnection) return;
       const pc = this.pc = new RTCPeerConnection({ iceServers: opt.stun });
-      pc.onicecandidate = e => { if (e.candidate) this.raum.schick(this.ziel, { t: 'ice', sid, c: e.candidate.toJSON() }); };
+      pc.onicecandidate = e => { if (e.candidate) this._post({ t: 'ice', c: e.candidate.toJSON() }); };
       pc.onconnectionstatechange = () => { log('Leitung ' + pc.connectionState); if (pc.connectionState === 'failed') this.melde('gescheitert'); };
       if (anrufer) { this._kanal(pc.createDataChannel('s', { ordered: true }), 's'); this._kanal(pc.createDataChannel('l', { ordered: false, maxRetransmits: 0 }), 'l'); this._ruf(); }
       else pc.ondatachannel = e => this._kanal(e.channel, e.channel.label);
@@ -3337,11 +3340,20 @@ var qrcode = function() {
       k.onmessage = e => this._rein(e.data);
       k.onclose = () => { if (this.art === 'direkt' && !this.zu) { this.art = 'aus'; this.melde('weg'); } };
     }
-    async _ruf() { try { await this.pc.setLocalDescription(await this.pc.createOffer()); this.raum.schick(this.ziel, { t: 'ruf', sid: this.sid, d: this.pc.localDescription.sdp }); } catch (e) { log('Ruf: ' + e.message); this.melde('gescheitert'); } }
+    _post(o) {
+      if (!this.peer) return this.raum.schick(this.ziel, Object.assign({ sid: this.sid }, o));
+      const d = this.raum.peer, id = 'dc_' + this.sid; if (!d) return;
+      for (const z of this.peer.ziele) {
+        if (o.t === 'ruf') d.sende('OFFER', z, { sdp: { type: 'offer', sdp: o.d }, type: 'data', connectionId: id, metadata: this.peer.meta, label: 's', reliable: true, serialization: 'json' });
+        else if (o.t === 'antwort') d.sende('ANSWER', z, { sdp: { type: 'answer', sdp: o.d }, type: 'data', connectionId: id });
+        else d.sende('CANDIDATE', z, { candidate: o.c, type: 'data', connectionId: id });
+      }
+    }
+    async _ruf() { try { await this.pc.setLocalDescription(await this.pc.createOffer()); this._post({ t: 'ruf', d: this.pc.localDescription.sdp }); } catch (e) { log('Ruf: ' + e.message); this.melde('gescheitert'); } }
     async signal(o) {
       if (!this.pc || this.zu) return;
       try {
-        if (o.t === 'ruf') { await this.pc.setRemoteDescription({ type: 'offer', sdp: o.d }); await this.pc.setLocalDescription(await this.pc.createAnswer()); this.raum.schick(this.ziel, { t: 'antwort', sid: this.sid, d: this.pc.localDescription.sdp }); }
+        if (o.t === 'ruf') { await this.pc.setRemoteDescription({ type: 'offer', sdp: o.d }); await this.pc.setLocalDescription(await this.pc.createAnswer()); this._post({ t: 'antwort', d: this.pc.localDescription.sdp }); }
         else if (o.t === 'antwort') { if (this.pc.signalingState !== 'have-local-offer') return; await this.pc.setRemoteDescription({ type: 'answer', sdp: o.d }); }
         else if (o.t === 'ice') { if (!this.pc.remoteDescription) { this.wartend.push(o); return; } await this.pc.addIceCandidate(o.c).catch(() => { }); return; }
         const w = this.wartend; this.wartend = []; for (const x of w) await this.pc.addIceCandidate(x.c).catch(() => { });
@@ -3369,9 +3381,19 @@ var qrcode = function() {
   class Gastgeber extends Sender {
     constructor(code, id, gen) {
       super(); this.code = code; this.id = id; this.gen = gen || 1; this.leitungen = new Map(); this.netz = null; this.zu = false;
-      this.raum = new Raum(code, id, true, this.gen).on('nachricht', o => this._post(o)).on('auf', d => this.melde('vermittler', this.raum.offen, d)).on('aus', d => this.melde('vermittler', this.raum.offen, d)).on('belegt', () => this.melde('belegt'));
+      this.raum = new Raum(code, id, true, this.gen).on('nachricht', o => this._post(o)).on('peer', (t, v, p) => this._peer(t, v, p)).on('auf', d => this.melde('vermittler', this.raum.offen, d)).on('aus', d => this.melde('vermittler', this.raum.offen, d)).on('belegt', () => this.melde('belegt'));
       netzKennung().then(n => { this.netz = n; this.melde('netz', n); });
       this._t = setInterval(() => this._puls(), 1000);
+    }
+    /* Anfrage über den PeerJS-Dienst: Angaben stehen im Feld metadata, Absagen gehen durch die fertige Leitung */
+    _peer(typ, von, p) {
+      if (this.zu || !p) return; const sid = String(p.connectionId || '').slice(3);
+      if (typ === 'CANDIDATE') { const l = [...this.leitungen.values(), ...(this.absagen || [])].find(l => l.sid === sid); if (l && p.candidate) l.signal({ t: 'ice', c: p.candidate }); return; }
+      const m = p.metadata; if (typ !== 'OFFER' || !p.sdp || !m || m.app !== 'hrml' || typeof m.von !== 'string' || !sid) return;
+      const a = this.annahme ? this.annahme(m) : { ok: true }, l = new Leitung(this.raum, m.von, false, sid, { ziele: [von] });
+      if (!a.ok) { (this.absagen = this.absagen || []).push(l); l.on('auf', () => { l.schick({ t: 'nein', g: a.grund }, true); setTimeout(() => { l.schluss(); this.absagen = this.absagen.filter(x => x !== l); }, 1500); }); }
+      else { const alt = this.leitungen.get(m.von); if (alt) alt.schluss(); l.netz = m.netz; l.info = m.info; l.gleich = gleichesNetz(this.netz, m.netz); l.on('auf', () => l.schick({ t: 'ja', id: this.id, gen: this.gen, netz: this.netz }, true)); this._anhaengen(l); this.leitungen.set(m.von, l); }
+      l.signal({ t: 'ruf', d: p.sdp.sdp });
     }
     _post(o) {
       if (this.zu) return;
@@ -3391,7 +3413,7 @@ var qrcode = function() {
       l.signal(o);
     }
     _anhaengen(l) {
-      l.on('auf', art => { l.gemeldet = true; this.melde('verbunden', l.ziel, art, l); }).on('weg-bekannt', () => this.melde('art', l.ziel, l)).on('daten', o => this.melde('daten', l.ziel, o)).on('weg', () => this._weg(l));
+      l.on('auf', art => { l.gemeldet = true; this.melde('verbunden', l.ziel, art, l); }).on('weg-bekannt', () => this.melde('art', l.ziel, l)).on('daten', o => { if (o.t === 'tschuess') return this._weg(l, true); this.melde('daten', l.ziel, o); }).on('weg', () => this._weg(l));
     }
     _weg(l, gewollt) { if (this.leitungen.get(l.ziel) !== l) return; this.leitungen.delete(l.ziel); l.schluss(); if (l.gemeldet) this.melde('getrennt', l.ziel, gewollt); }
     _puls() { const j = performance.now(); if (this._pz && j - this._pz > 4000) for (const l of this.leitungen.values()) l.zuletzt = j; this._pz = j; for (const l of [...this.leitungen.values()]) { if (l.art !== 'aus') l.schick({ t: 'ping', z: j }, false); if (j - l.zuletzt > (l.art === 'umweg' ? 12000 : l.art === 'aus' ? 25000 : 6000)) this._weg(l); } }
@@ -3406,7 +3428,7 @@ var qrcode = function() {
   class Mitspieler extends Sender {
     constructor(code, id, info) {
       super(); this.code = code; this.id = id; this.info = info || {}; this.zu = false; this.gen = 0; this.zustand = 'start'; this.leitung = null; this.netz = null; this.gastNetz = null;
-      this.raum = new Raum(code, id, false).on('nachricht', o => this._post(o)).on('auf', () => { this.melde('vermittler', true); if (this.zustand === 'suche') this._hallo(); }).on('aus', () => this.melde('vermittler', this.raum.offen));
+      this.raum = new Raum(code, id, false).on('nachricht', o => this._post(o)).on('peer', (t, v, p) => this._peer(t, v, p)).on('auf', () => { this.melde('vermittler', true); if (this.zustand === 'suche') this._hallo(); }).on('aus', () => this.melde('vermittler', this.raum.offen));
       this.start = performance.now(); this._t = setInterval(() => this._puls(), 500); this._verbinden();
     }
     async _verbinden() {
@@ -3419,15 +3441,34 @@ var qrcode = function() {
       await Promise.race([n, warte(1800)]); if (this.zu) return;
       this._neueSuche();
     }
-    _neueSuche() { if (this.leitung) { this.leitung.schluss(); this.leitung = null; } this.sid = neueId(); this.zustand = 'suche'; this.sucheSeit = performance.now(); this.melde('schritt', 'suche'); this._hallo(); }
+    _neueSuche() { this._probeWeg(); if (this.leitung) { this.leitung.schluss(); this.leitung = null; } this.sid = neueId(); this.zustand = 'suche'; this.sucheSeit = performance.now(); this.melde('schritt', 'suche'); this._hallo(); }
     _hallo() { this._hz = performance.now(); this.raum.schick('*', { t: 'hallo', sid: this.sid, proto: PROTO, netz: this.netz, info: this.info }); }
+    _probeWeg() { if (this.probe) { this.probe.schluss(); this.probe = null; } }
+    /* Meldet sich über MQTT niemand (oder ist es gesperrt): beim Gastgeber über den PeerJS-Dienst anklopfen */
+    _anklopfen() {
+      const g = this.gen || 1, sid = neueId(), r = this.raum; this.klopfZeit = performance.now();
+      const l = this.probe = new Leitung(r, '', true, sid, { ziele: [g, g + 1, g + 2].map(x => r.gastPeer(x)), meta: { app: 'hrml', von: this.id, sid, proto: PROTO, netz: this.netz, info: this.info } });
+      this._horche(l); l.on('auf', () => { if (this.probe !== l) return; this.probe = null; this.leitung = l; this.sid = sid; this._da('direkt', l); });
+    }
+    _peer(typ, von, p) {
+      const l = this.probe; if (this.zu || !l || !p || p.connectionId !== 'dc_' + l.sid) return;
+      if (typ === 'ANSWER' && p.sdp) { if (this.zustand === 'suche') { this.zustand = 'leitung'; this.leitungSeit = performance.now(); this.melde('schritt', 'leitung'); } l.signal({ t: 'antwort', d: p.sdp.sdp }); } else if (typ === 'CANDIDATE' && p.candidate) l.signal({ t: 'ice', c: p.candidate });
+    }
+    _da(art, l) { this.zustand = 'da'; l.zuletzt = performance.now(); this.melde('verbunden', art, l); }
+    _horche(l) {
+      l.on('weg-bekannt', () => this.melde('art', l)).on('weg', () => this._abriss()).on('gescheitert', () => { if (this.zustand === 'leitung') this.leitungSeit = -1e9; }).on('daten', d => {
+        if (d.t === 'ja') { this.host = d.id; this.gen = d.gen; this.gastNetz = d.netz; this.gleich = gleichesNetz(this.netz, d.netz); return this.melde('art', l); }
+        if (d.t === 'nein') { this.zustand = 'fehler'; return this._fehler(d.g); }
+        this.melde('daten', d);
+      });
+    }
     _post(o) {
       if (this.zu) return;
       if (o.t === 'nein' && this.zustand === 'suche') return this._fehler(o.g);
       if (o.t === 'ja' && o.sid === this.sid && (this.zustand === 'suche')) {
         this.host = o.von; this.gen = o.gen; this.gastNetz = o.netz; this.gleich = gleichesNetz(this.netz, o.netz); this.zustand = 'leitung'; this.leitungSeit = performance.now(); this.melde('schritt', 'leitung');
         const l = this.leitung = new Leitung(this.raum, o.von, true, this.sid);
-        l.on('auf', art => { this.zustand = 'da'; this.melde('verbunden', art, l); }).on('weg-bekannt', w => this.melde('art', l)).on('daten', d => { if (d.t === 'zu') { this.zuGesagt = true; } this.melde('daten', d); }).on('weg', () => this._abriss()).on('gescheitert', () => { if (this.zustand === 'leitung') this.leitungSeit = -1e9; });
+        this._probeWeg(); this._horche(l); l.on('auf', art => this._da(art, l));
         return;
       }
       if (!this.leitung || o.von !== this.host || o.sid !== this.sid) return;
@@ -3437,18 +3478,19 @@ var qrcode = function() {
     _puls() {
       const j = performance.now(); if (this.zu) return;
       if (this._pz && j - this._pz > 4000 && this.leitung) this.leitung.zuletzt = j - 2000; this._pz = j;
-      if (this.zustand === 'suche') { if (j - this._hz > 1500) this._hallo(); if (j - this.sucheSeit > (this.wieder ? this.geduld || 7000 : 12000)) return this._fehler(this.wieder ? 'gastgeberweg' : 'keinelobby'); }
+      if (this.zustand === 'suche') { if (j - this._hz > 1500) this._hallo(); if (this.raum.peer && this.raum.peer.offen && !opt.direktVerbieten && (!this.probe || j - this.klopfZeit > 6000) && (!this.raum.offenM || j - this.sucheSeit > 2200)) { this._probeWeg(); this._anklopfen(); } if (j - this.sucheSeit > (this.wieder ? this.geduld || 7000 : 12000)) return this._fehler(this.wieder ? 'gastgeberweg' : 'keinelobby'); }
+      if (this.zustand === 'leitung' && this.probe && j - this.leitungSeit > 10000) { this._probeWeg(); return this._fehler('keinweg'); }
       if (this.zustand === 'leitung' && this.leitung && j - this.leitungSeit > (opt.direktVerbieten ? 300 : 9000)) {
         this.direktGescheitert = true; this.leitung.umweg(); this.raum.schick(this.host, { t: 'umweg', sid: this.sid });
       }
       if (this.zustand === 'da' && this.leitung) { const l = this.leitung; if (j - (this._pg || 0) > 1000) { this._pg = j; l.schick({ t: 'ping', z: j }, false); } if (j - l.zuletzt > (l.art === 'umweg' ? 9000 : 3500)) this._abriss(); }
     }
-    _abriss() { if (this.zu || this.zustand !== 'da') return; log('Verbindung abgerissen'); this.zustand = 'abriss'; if (this.leitung) { this.leitung.schluss(); this.leitung = null; } this.melde('getrennt'); }
-    loslassen() { this.zustand = 'abriss'; if (this.leitung) { this.leitung.schluss(); this.leitung = null; } }
+    _abriss() { if (this.zu || this.zustand !== 'da') return; log('Verbindung abgerissen'); this.zustand = 'abriss'; this._probeWeg(); if (this.leitung) { this.leitung.schluss(); this.leitung = null; } this.melde('getrennt'); }
+    loslassen() { this.zustand = 'abriss'; this._probeWeg(); if (this.leitung) { this.leitung.schluss(); this.leitung = null; } }
     wiederverbinden(geduld) { this.wieder = true; this.geduld = geduld; if (this.raum.offen) this._neueSuche(); else this._verbinden(); }
     schick(o, sicher) { return this.leitung ? this.leitung.schick(o, sicher !== false) : false; }
     _fehler(g) { this.zustand = 'fehler'; log('Fehler: ' + g); this.melde('fehler', g); }
-    schluss() { if (this.leitung) this.raum.schick(this.host, { t: 'tschuess', sid: this.sid }); this.zu = true; clearInterval(this._t); setTimeout(() => { if (this.leitung) this.leitung.schluss(); this.raum.schluss(); }, 250); }
+    schluss() { if (this.leitung && !this.leitung.schick({ t: 'tschuess' }, true)) this.raum.schick(this.host, { t: 'tschuess', sid: this.sid }); this.zu = true; clearInterval(this._t); setTimeout(() => { this._probeWeg(); if (this.leitung) this.leitung.schluss(); this.raum.schluss(); }, 250); }
   }
 
   /* Gibt es zu diesem Code schon einen Gastgeber? Antwort: Generation oder 0 */
@@ -3662,6 +3704,7 @@ var qrcode = function() {
     offline: ['Kein Internet', 'Zum Verbinden braucht HRML kurz Internet. Danach läuft das Spiel direkt im WLAN.', ['Ist das WLAN eingeschaltet und verbunden?', 'Ist der Flugmodus aus?', 'Öffnet eine andere Webseite?']],
     vermittler: ['Vermittler nicht erreichbar', 'Internet scheint da zu sein, aber keiner der Vermittlungsdienste antwortet. Darüber finden sich eure Geräte.', ['VPN oder Werbeblocker kurz ausschalten', 'In einem Schul-, Firmen- oder Hotel-WLAN: einen Handy-Hotspot benutzen', 'Eine Minute warten und erneut versuchen']],
     keinelobby: ['Keine Lobby mit diesem Code', 'Unter diesem Code meldet sich kein Gastgeber.', ['Code vergleichen, er steht groß auf dem Gastgeber-Gerät', 'Der Gastgeber muss die Lobby offen auf dem Bildschirm haben, sein Handy darf nicht gesperrt sein', 'Hat der Gastgeber neu gestartet? Dann gibt es einen neuen Code']],
+    keinweg: ['Dieses Netz blockiert die Verbindung', 'Der Gastgeber ist gefunden, aber euer Netz lässt weder die direkte Verbindung noch den Umweg über das Internet zu.', ['Beide in dasselbe normale WLAN gehen, nicht ins Gast-WLAN', 'VPN ausschalten', 'Klappt es nicht: ein Handy macht einen Hotspot auf, alle verbinden sich damit', FRITZ]],
     voll: ['Lobby ist voll', 'Es spielen schon sechs Leute mit.', ['Warte, bis ein Platz frei wird, oder eröffnet eine zweite Lobby']],
     version: ['Unterschiedliche Spielversionen', 'Dein Gerät und das des Gastgebers haben nicht dieselbe Fassung geladen.', ['Beide laden die Seite neu, danach passt es wieder']],
     raus: ['Du wurdest aus der Lobby entfernt', 'Der Gastgeber hat deinen Platz freigemacht.', []],
@@ -3949,6 +3992,6 @@ var qrcode = function() {
   window.HRML = { S, P, verbinde, eroeffnen, menue, neuerCode: N.neuerCode };
   document.fonts && Promise.all(["20px 'Lilita One'", "20px 'Patrick Hand'", "20px 'Press Start 2P'"].map(f => document.fonts.load(f))).catch(() => { });
   menue(); /* menue() räumt die Adresse auf, der Code steht deshalb vorher in HRML_HASH */
-  const start = codeAus(window.HRML_HASH || ''); if (start.length === 4) mitName(() => wiederkommen(start));
+  const start = codeAus(window.HRML_HASH || ''); if (start.length === 4) { try { history.replaceState(null, '', location.pathname + location.search + '#' + start); } catch (e) { } mitName(() => wiederkommen(start)); }
 })();
 </script></body></html>
