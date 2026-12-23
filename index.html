@@ -118,7 +118,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;text-align:left;
 .spiel.links{grid-template-columns:1fr 1.35fr;grid-template-areas:"oben oben" "hud hud" "feld feld" "met pad"}
 .oben{grid-area:oben;display:flex;align-items:center;justify-content:space-between}.oben .eck{background:none}.zeit{font-size:40px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}.zeit.knapp{color:var(--rot)}
 .chips{grid-area:hud;list-style:none;padding:0 6px 6px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.chips[data-n="1"]{grid-template-columns:1fr}.chips[data-n="2"],.chips[data-n="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
-.chips li{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:6px;align-items:center;background:#1b2027;border-left:6px solid var(--f);padding:2px 7px;line-height:1.1;box-shadow:inset 0 -3px 0 var(--t,transparent)}.chips .ich{background:#333b46}.chips .n{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chips b{grid-row:span 2;font-size:27px;font-variant-numeric:tabular-nums}.leben{display:flex;gap:3px;height:9px}.leben i{width:13px;height:7px;background:rgba(255,255,255,.16)}.leben i.voll{background:var(--rot)}.chips .tot{opacity:.5}.chips .tot .n{text-decoration:line-through}.chips .fort{opacity:.5}
+.chips li{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:6px;align-items:center;background:#1b2027;border-left:6px solid var(--f);padding:2px 7px;line-height:1.1;box-shadow:inset 0 -3px 0 var(--t,transparent)}.chips .ich{background:#333b46}.chips .n{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chips b{grid-row:span 2;font-size:27px;font-variant-numeric:tabular-nums}.leben{display:flex;gap:3px;height:9px}.leben i{width:13px;height:7px;background:rgba(255,255,255,.16)}.leben i.voll{background:var(--rot)}.leben em{font-style:normal;font-size:12px;line-height:9px;white-space:nowrap}.chips .tot{opacity:.6}.chips .tot .n{text-decoration:line-through}.chips .fort{opacity:.5}
 .buehne2{grid-area:feld;position:relative;min-width:0;min-height:0;display:grid;place-items:center}.feld{touch-action:none}
 .ansage{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-size:clamp(34px,11vw,64px);line-height:1;padding:0 16px;color:#fff;pointer-events:none;font-family:'Lilita One',sans-serif;font-weight:400;-webkit-text-stroke:7px #141b33;paint-order:stroke fill}.ansage.an{animation:rein .3s cubic-bezier(.2,1.6,.4,1)}.th-skizze .ansage{font-family:'Patrick Hand';color:#2b2a33;-webkit-text-stroke-color:#fbf8ee}.th-klassisch .ansage{font-family:'Press Start 2P';font-size:clamp(20px,6.4vw,38px);line-height:1.4;color:#1f2b12;-webkit-text-stroke-color:#a9bd5a}
 @keyframes rein{from{transform:scale(1.7);opacity:0}}
@@ -158,7 +158,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;text-align:left;
 </style></head><body data-seite="menue">
 <canvas id="kulisse" aria-hidden="true"></canvas><main id="seite"></main><footer id="status"></footer><canvas id="konfetti" hidden aria-hidden="true"></canvas><div id="dialog" hidden></div><div id="meldung" role="status" hidden></div>
 <noscript>HRML braucht JavaScript.</noscript>
-<script>window.HRML_VERSION="2.1";window.HRML_HASH=location.hash;</script>
+<script>window.HRML_VERSION="2.2";window.HRML_HASH=location.hash;</script>
 <script>/* src/fremd/qrcode.js */
 //---------------------------------------------------------------------
 //
@@ -2474,6 +2474,7 @@ var qrcode = function() {
   const KARTEN = { durchlauf: 'Durchlauf', rand: 'Rand', labyrinth: 'Labyrinth', kreuz: 'Kreuz', arena: 'Arena', inseln: 'Inseln', portale: 'Portale' };
   const OFFEN = { durchlauf: 1, inseln: 1 };                      // ohne Rand: rechts raus, links rein
   const PU = ['schild', 'turbo', 'geist', 'magnet'];
+  const WIEDER = 30 * TPS;                                        // so lange pausiert, wer keine Leben mehr hat (nur Punktejagd)
   const PU_DAUER = { schild: 15, turbo: 5, geist: 6, magnet: 8 };
   const WARN = 3 * TPS, STUFE = TPS, GLUT = 10, RADIUS = 3, SCHUTZ = Math.round(1.5 * TPS), LAHM_KOERPER = 3 * TPS, LAHM_KOPF = 5 * TPS, ZIELZEIT = 3 * TPS;
   const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
@@ -2525,7 +2526,7 @@ var qrcode = function() {
       const g = GRAD[p.grad] || GRAD.einfach, [x, y, d] = startVon(c.karte)[i % START.length], k = [];
       for (let j = 0; j < 4; j++) k.push(c2(x - DX[d] * j, y - DY[d] * j));
       Z.s.push({ nr: p.nr, grad: p.grad in GRAD ? p.grad : 'einfach', team: p.team | 0, bot: !!p.bot, k, d, q: [], w: 0, leben: g.leben, punkte: 0, lahm: 0, schutz: 0, naechst: Z.los + 1, lade: Z.los + Math.round(c.lade * TPS), ziel: 0,
-        turbo: 0, geist: 0, magnet: 0, schild: 0, tot: 0, weg: false, st: { wand: 0, selbst: 0, rempler: 0, kopf: 0, meteor: 0, ab: 0, eigen: 0, scharf: 0, pu: 0, max: 4, weg: 0, schuss: 0, block: 0 } });
+        turbo: 0, geist: 0, magnet: 0, schild: 0, tot: 0, raus: 0, weg: false, st: { wand: 0, selbst: 0, rempler: 0, kopf: 0, meteor: 0, ab: 0, eigen: 0, scharf: 0, pu: 0, max: 4, weg: 0, schuss: 0, block: 0 } });
     });
     Z.mNaechst = Z.los + meteorAbstand(Z);
     Z.puNaechst = Z.los + Math.round((8 + rnd(Z) * 8) * TPS);
@@ -2583,11 +2584,42 @@ var qrcode = function() {
     s.leben--;
     ereignis(Z, 'leben', { nr: s.nr, c: s.k[0], g: grund, l: s.leben });
     if (s.leben <= 0) {
-      s.leben = 0; s.tot = Z.t; s.lahm = 0; s.ziel = 0;
+      s.leben = 0; s.tot = Z.t; s.raus++; s.lahm = 0; s.ziel = 0;
       ereignis(Z, 'tot', { nr: s.nr, k: s.k.slice(0, 60) });
       s.k = [];
     } else s.schutz = Z.t + SCHUTZ;
     return true;
+  }
+
+  /* ---------- Wiedereinstieg nach dem letzten Leben ---------- */
+  /* Takt, in dem jemand zurückkommt; 0 = gar nicht (lebt noch, anderer Modus oder Runde vorher vorbei) */
+  function wiederAb(cfg, s) {
+    if (!s.tot || cfg.modus !== 'punkte') return 0;
+    const t = s.tot + WIEDER; return t < Math.round(cfg.vorlauf * TPS) + cfg.dauer * TPS ? t : 0;
+  }
+  /* freier Platz für vier Glieder mit Auslauf, möglichst weit weg von anderen Köpfen und Meteoriten */
+  function startplatz(Z) {
+    const b = belegung(Z), koepfe = lebende(Z).map(s => s.k[0]); let best = null;
+    if (Z.punkt >= 0) b[Z.punkt] = 1; if (Z.pu) b[Z.pu.c] = 1;
+    const pruefe = (c, d, lang, vor) => {
+      const k = [c]; if (b[c]) return;
+      for (let j = 1; j < lang; j++) { const n = nachbar(Z, k[j - 1], (d + 2) % 4); if (n < 0 || b[n] || k.includes(n) || nachbar(Z, n, d) !== k[j - 1]) return; k.push(n); }
+      for (let j = 0, n = c; j < vor; j++) { n = nachbar(Z, n, d); if (n < 0 || (b[n] && n !== Z.punkt) || k.includes(n)) return; }
+      let w = 20; for (const o of koepfe) { const [x, y] = abstand(Z, c, o); w = Math.min(w, x + y); }
+      for (const m of Z.m) { const [x, y] = abstand(Z, c, m.c); if (x + y <= RADIUS + 3) w -= 30; }
+      if (!best || w > best.w) best = { w, k, d };
+    };
+    for (const [lang, vor] of [[4, 5], [4, 2], [2, 1], [1, 0]]) {
+      for (const [x, y, d] of startVon(Z.cfg.karte)) pruefe(c2(x, y), d, lang, vor);
+      for (let i = 0; i < 60; i++) pruefe(Math.floor(rnd(Z) * FELDER), Math.floor(rnd(Z) * 4), lang, vor);
+      if (best) return best;
+    }
+    return null;
+  }
+  function wiederkommen(Z, s) {
+    const p = startplatz(Z); if (!p) return;                       // alles voll: nächster Takt
+    Object.assign(s, { k: p.k, d: p.d, q: [], w: 0, leben: GRAD[s.grad].leben, lahm: 0, turbo: 0, geist: 0, magnet: 0, schild: 0, tot: 0, naechst: Z.t + TPS, schutz: Z.t + TPS + 2 * SCHUTZ });
+    ereignis(Z, 'wieder', { nr: s.nr, c: p.k[0] });
   }
 
   /* ---------- Bewegung ---------- */
@@ -2802,7 +2834,7 @@ var qrcode = function() {
     for (const s of reihe) {
       if (s.ziel && Z.t >= s.ziel) { s.ziel = 0; meteor(Z, -1, s.nr); }
       if (s.bot) botFeuer(Z, s);
-      if (s.tot) continue;
+      if (s.tot) { const w = wiederAb(c, s); if (w && Z.t >= w && !s.weg) wiederkommen(Z, s); continue; }
       if (s.lahm) { if (Z.t >= s.lahm) erwachen(Z, s); continue; }
       if (Z.t < s.naechst || s.weg) continue;
       if (s.bot) bot(Z, s);
@@ -2822,7 +2854,7 @@ var qrcode = function() {
   }
   function pruefeEnde(Z) {
     const l = lebende(Z), c = Z.cfg; let aus = !l.length;
-    if (c.modus === 'punkte') aus = aus || laufzeit(Z) >= c.dauer * TPS;
+    if (c.modus === 'punkte') aus = (aus && !Z.s.some(s => !s.weg && wiederAb(c, s))) || laufzeit(Z) >= c.dauer * TPS;     // alle raus: nur Schluss, wenn niemand mehr zurückkommt
     else if (Z.s.length > 1) { const p = new Set(l.map(s => c.teams ? 't' + s.team : s.nr)), alle = new Set(Z.s.map(s => c.teams ? 't' + s.team : s.nr)); aus = aus || (alle.size > 1 && p.size <= 1); }
     if (aus) beenden(Z);
   }
@@ -2831,14 +2863,14 @@ var qrcode = function() {
   /* ---------- Wertung ---------- */
   function ergebnis(Z) {
     const ue = Z.cfg.modus === 'ueberleben';
-    const vgl = (a, b) => ue ? ((a.tot ? a.tot : 1e9) !== (b.tot ? b.tot : 1e9) ? (b.tot || 1e9) - (a.tot || 1e9) : b.punkte - a.punkte) : (b.punkte - a.punkte || b.leben - a.leben);
+    const vgl = (a, b) => ue ? ((a.tot ? a.tot : 1e9) !== (b.tot ? b.tot : 1e9) ? (b.tot || 1e9) - (a.tot || 1e9) : b.punkte - a.punkte) : (b.punkte - a.punkte || a.raus - b.raus || b.leben - a.leben);
     const reihe = Z.s.slice().sort(vgl); let platz = 0;
     const liste = reihe.map((s, i) => { if (!i || vgl(reihe[i - 1], s) !== 0) platz = i + 1; return { nr: s.nr, platz, punkte: s.punkte, leben: s.leben, grad: s.grad, team: s.team, zeit: s.tot ? Math.max(0, s.tot - Z.los) / TPS : laufzeit(Z) / TPS, lebt: !s.tot, laenge: s.st.max }; });
     let teams = null;
     if (Z.cfg.teams) {
-      teams = [0, 1].map(t => { const m = Z.s.filter(s => s.team === t); return { team: t, punkte: m.reduce((n, s) => n + s.punkte, 0), leben: m.reduce((n, s) => n + s.leben, 0), zeit: Math.max(0, ...m.map(s => s.tot || 1e9)), n: m.length }; }).filter(t => t.n);
-      teams.sort((a, b) => ue ? b.zeit - a.zeit || b.punkte - a.punkte : b.punkte - a.punkte || b.leben - a.leben);
-      teams.forEach((t, i) => { t.platz = i && (ue ? teams[0].zeit === t.zeit : teams[0].punkte === t.punkte) && teams[0].leben === t.leben ? 1 : i + 1; delete t.zeit; });
+      teams = [0, 1].map(t => { const m = Z.s.filter(s => s.team === t); return { team: t, punkte: m.reduce((n, s) => n + s.punkte, 0), leben: m.reduce((n, s) => n + s.leben, 0), raus: m.reduce((n, s) => n + s.raus, 0), zeit: Math.max(0, ...m.map(s => s.tot || 1e9)), n: m.length }; }).filter(t => t.n);
+      teams.sort((a, b) => ue ? b.zeit - a.zeit || b.punkte - a.punkte : b.punkte - a.punkte || a.raus - b.raus || b.leben - a.leben);
+      teams.forEach((t, i) => { t.platz = i && (ue ? teams[0].zeit === t.zeit : teams[0].punkte === t.punkte && teams[0].raus === t.raus) && teams[0].leben === t.leben ? 1 : i + 1; delete t.zeit; delete t.raus; });
     }
     return { liste, teams, titel: auszeichnungen(Z), dauer: laufzeit(Z) / TPS };
   }
@@ -2887,7 +2919,7 @@ var qrcode = function() {
   }
   const schnitt = a => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : 30;
 
-  return { G, TPS, GRAD, KARTEN, OFFEN, PORTALE, portalZiel, startVon, PU, PU_DAUER, WARN, STUFE, GLUT, RADIUS, ZIELZEIT, DX, DY, START, wandVon, neu, takt, lenken, feuern, zielen, darfFeuern, beenden, ergebnis, schnapp, entpacken, ring, nachbar, abstand, schnitt, laufzeit, lebende, finde, tempo, meteor, koerperText, koerperLesen, belegung };
+  return { G, TPS, GRAD, KARTEN, OFFEN, PORTALE, portalZiel, startVon, PU, PU_DAUER, WIEDER, wiederAb, WARN, STUFE, GLUT, RADIUS, ZIELZEIT, DX, DY, START, wandVon, neu, takt, lenken, feuern, zielen, darfFeuern, beenden, ergebnis, schnapp, entpacken, ring, nachbar, abstand, schnitt, laufzeit, lebende, finde, tempo, meteor, koerperText, koerperLesen, belegung };
 });
 
 /* src/bestenliste.js */
@@ -3081,6 +3113,7 @@ var qrcode = function() {
         else if (e.a === 'leben' && e.c >= 0) { const [x, y] = xy(e.c); this._text(x, y, e.g === 'meteor' ? 'Autsch!' : e.g === 'kopf' ? 'Klonk!' : e.g === 'selbst' ? 'Schmatz!' : 'Rums!', '#ff3b3b', 1.35); if (e.nr === S.ich) this.schuettel = Math.max(this.schuettel, .8); }
         else if (e.a === 'schildweg' && e.c >= 0) { const [x, y] = xy(e.c); this._text(x, y, 'Schild!', PU_FARBE.schild, 1.1); this._funken(x, y, PU_FARBE.schild, 22, 1.6); }
         else if (e.a === 'tot') for (const c of e.k) { const [x, y] = xy(c); this._funken(x, y, f, 5, 1.5); }
+        else if (e.a === 'wieder') { const [x, y] = xy(e.c); this._funken(x, y, f, 26, 1.8); this._text(x, y, 'Wieder da!', '#fff', 1.1); }
         else if (e.a === 'ab') for (const c of e.k) { const [x, y] = xy(c); this.teile.push({ x, y, vx: (Math.random() - .5) * z * 5, vy: -Math.random() * z * 6, l: .9, m: .9, f, s: z * .34, d: Math.random() * 6 }); }
         else if (e.a === 'welle' && e.r === 0) { const [x, y] = xy(e.c); this._funken(x, y, '#ffb02e', 34, 2.6); this._funken(x, y, '#ff5a1f', 20, 1.8); this.schuettel = Math.max(this.schuettel, 1); }
       }
@@ -3642,6 +3675,7 @@ var qrcode = function() {
   const EINST = { karte: 'durchlauf', dauer: 180, modus: 'punkte', teams: false, chaos: false, powerups: true, finale: true, rache: true, turnier: 0, bots: 0, botgrad: 'mittel' };
   const TURNIERPUNKTE = [5, 3, 2, 1, 0, 0], INFO_MS = 6000;
   const klemm = (x, a, b, s) => { x = +x; return isFinite(x) ? Math.min(b, Math.max(a, x)) : s; };
+  const minuten = x => Math.round(klemm(x, 60, 600, 180) / 60) * 60;       // Rundenzeit nur in ganzen Minuten
   const F = () => W.HBild.FARBEN.map(f => f.id);
   const jetzt = () => performance.now();
 
@@ -3649,7 +3683,7 @@ var qrcode = function() {
     constructor(o) {
       this.h = {}; this.netz = o.netz || null; this.id = o.id; this.Z = null; this.rest = 0; this.letzte = jetzt(); this.pauseBis = 0; this.zu = false; this.trennung = new Map(); this.spruchZeit = {};
       if (o.sicherung) this._uebernehmen(o.sicherung, o.gen);
-      else { this.L = { code: o.code || '', gen: 1, host: o.id, phase: 'lobby', spieler: [], einst: Object.assign({}, EINST, o.einst || {}), cfg: null, teil: {}, erg: null, tur: null, pause: '', zuschauer: [] }; this._neuerSpieler(o.id, o.ich, true); this._bots(); }
+      else { this.L = { code: o.code || '', gen: 1, host: o.id, phase: 'lobby', spieler: [], einst: Object.assign({}, EINST, o.einst || {}, { dauer: minuten((o.einst || EINST).dauer) }), cfg: null, teil: {}, erg: null, tur: null, pause: '', zuschauer: [] }; this._neuerSpieler(o.id, o.ich, true); this._bots(); }
       if (this.netz) this._netz();
       this.uhr = setInterval(() => this._lauf(), 12); this.uhr2 = setInterval(() => this._sekunde(), 1000);
     }
@@ -3686,7 +3720,7 @@ var qrcode = function() {
     }
     ichAendern(i) { this._aendern(this.ich, i); this.senden(); }
     einstellen(i) {
-      const e = this.L.einst; if ('karte' in i && (R.KARTEN[i.karte] || i.karte === 'zufall')) e.karte = i.karte; if ('dauer' in i) e.dauer = Math.round(klemm(i.dauer, 60, 600, 180)); if (i.modus === 'punkte' || i.modus === 'ueberleben') e.modus = i.modus;
+      const e = this.L.einst; if ('karte' in i && (R.KARTEN[i.karte] || i.karte === 'zufall')) e.karte = i.karte; if ('dauer' in i) e.dauer = minuten(i.dauer); if (i.modus === 'punkte' || i.modus === 'ueberleben') e.modus = i.modus;
       for (const k of ['teams', 'chaos', 'powerups', 'finale', 'rache']) if (k in i) e[k] = !!i[k]; if ('turnier' in i) { e.turnier = [0, 3, 5].includes(+i.turnier) ? +i.turnier : 0; this.L.tur = null; } if ('bots' in i) e.bots = i.bots; if (R.GRAD[i.botgrad]) e.botgrad = i.botgrad;
       this._bots(); this.senden();
     }
@@ -3773,7 +3807,7 @@ var qrcode = function() {
     abgeben() { if (this.netz) this.netz.sofortAus(); this._aus(); }
     _aus() { this.zu = true; clearInterval(this.uhr); clearInterval(this.uhr2); }
   }
-  W.HLeitung = { Spielleiter, EINST, MAX, VERSION, INFO_MS };
+  W.HLeitung = { Spielleiter, minuten, EINST, MAX, VERSION, INFO_MS };
 })(self);
 
 /* src/app.js */
@@ -3796,7 +3830,7 @@ var qrcode = function() {
   const KEY = 'hrml.v1'; let P;
   const STANDARD = { name: '', farbe: '', muster: 'glatt', hut: 'keiner', augen: 'normal', grad: 'einfach', meteor: 30, lade: 30, theme: 'peppig', ton: true, musik: true, links: false, eigen: '', einst: EINST, uebung: { grad: 'einfach', bots: 3 } };
   try { P = Object.assign({}, STANDARD, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { P = Object.assign({}, STANDARD); }
-  if (!P.farbe) P.farbe = B.FARBEN[Math.floor(Math.random() * 8)].id; if (!B.THEMEN[P.theme]) P.theme = 'peppig'; P.einst = Object.assign({}, EINST, P.einst); P.uebung = Object.assign({}, STANDARD.uebung, P.uebung);
+  if (!P.farbe) P.farbe = B.FARBEN[Math.floor(Math.random() * 8)].id; if (!B.THEMEN[P.theme]) P.theme = 'peppig'; P.einst = Object.assign({}, EINST, P.einst); P.einst.dauer = HLeitung.minuten(P.einst.dauer); P.uebung = Object.assign({}, STANDARD.uebung, P.uebung);
   N.opt.eigen = N.eigenOk(P.eigen) ? P.eigen : ''; let Best; try { Best = BL.pruefen(JSON.parse(localStorage.getItem('hrml.best.v1') || 'null')); } catch (e) { Best = BL.leer(); }
   const bestMerken = () => { try { localStorage.setItem('hrml.best.v1', JSON.stringify(Best)); } catch (e) { } };
   const merken = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { } };
@@ -3886,7 +3920,7 @@ var qrcode = function() {
   }
   /* ---------- Einstellungen ---------- */
   function einstellungen(zurueck) {
-    zeige('einstellungen', kopf('Einstellungen', zurueck), abschnitt('Grafik auf diesem Gerät', wahl(Object.entries(B.THEMEN), P.theme, x => { P.theme = x; merken(); }, { name: 'Grafik' }), h('p.hinweis', null, 'Jeder kann seine eigene Grafik wählen, das Spiel ist dasselbe.')), abschnitt('Ton', schalter('Geräusche', '', P.ton, x => { P.ton = x; merken(); T.setze(P.ton, P.musik); }), schalter('Musik', '', P.musik, x => { P.musik = x; merken(); T.setze(P.ton, P.musik); })), abschnitt('Steuerung', wahl([[false, 'Rechtshänder', 'Steuerkreis links'], [true, 'Linkshänder', 'Steuerkreis rechts']], P.links, x => { P.links = x; merken(); }, { name: 'Steuerung' })), eigenTeil());
+    zeige('einstellungen', kopf('Einstellungen', zurueck), abschnitt('Runden, die du eröffnest', dauerRegler(P.einst.dauer, x => { P.einst.dauer = x; merken(); if (S.SL && !S.uebung) S.SL.einstellen({ dauer: x }); }), h('p.hinweis', null, 'Gilt auch beim Üben. In der Lobby kannst du sie für jede Runde ändern.')), abschnitt('Grafik auf diesem Gerät', wahl(Object.entries(B.THEMEN), P.theme, x => { P.theme = x; merken(); }, { name: 'Grafik' }), h('p.hinweis', null, 'Jeder kann seine eigene Grafik wählen, das Spiel ist dasselbe.')), abschnitt('Ton', schalter('Geräusche', '', P.ton, x => { P.ton = x; merken(); T.setze(P.ton, P.musik); }), schalter('Musik', '', P.musik, x => { P.musik = x; merken(); T.setze(P.ton, P.musik); })), abschnitt('Steuerung', wahl([[false, 'Rechtshänder', 'Steuerkreis links'], [true, 'Linkshänder', 'Steuerkreis rechts']], P.links, x => { P.links = x; merken(); }, { name: 'Steuerung' })), eigenTeil());
   }
   function eigenTeil() {
     const i = h('input.eingabe', { type: 'text', maxlength: '110', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', inputmode: 'url', placeholder: 'name.beispiel.ts.net:10000', 'aria-label': 'Adresse des eigenen Vermittlers' }), er = h('p.feldfehler', { 'aria-live': 'polite' }); i.value = P.eigen;
@@ -3904,7 +3938,7 @@ var qrcode = function() {
   /* ---------- Regeln ---------- */
   function hilfe() {
     const z = (t, d) => h('div.regel', null, h('b', null, t), h('p', null, d));
-    zeige('hilfe', kopf('So geht’s', menue), abschnitt('Ziel', z('Punkte sammeln', 'Es gibt immer nur einen Apfel. Jeder Apfel bringt einen Punkt und macht dich länger. Wer am Ende die meisten Punkte hat, gewinnt, auch wenn er schon ausgeschieden ist.')), abschnitt('Leben verlieren', z('Wand oder eigener Körper', 'Ein Leben weg, du wirst zur Seite abgelenkt.'), z('Fremder Körper', 'Ein Leben weg und 3 Sekunden gelähmt.'), z('Kopf an Kopf', 'Beide verlieren ein Leben und sind 5 Sekunden gelähmt.'), z('Danach', 'Du blinkst kurz und bist geschützt.')), abschnitt('Karten', z('Portale', 'Hinein in ein Portal, heraus beim Partner in derselben Farbe. Die Richtung bleibt.'), z('Offener Rand', 'Bei Durchlauf und Inseln kommst du auf der anderen Seite wieder herein.')), abschnitt('Zuschauen', z('Tablet oder Fernseher', 'Hauptmenü, Zuschauen, Code eingeben. Das Gerät zeigt das Spiel groß und belegt keinen Spielerplatz.')), abschnitt('Meteoriten', z('Warnung', 'Rote Felder zeigen, wo es einschlägt. Einfach 3 Sekunden vorher, Mittel 2, Schwer 1.'), z('Einschlag', 'Eine Welle läuft in vier Stufen nach außen. Am Kopf kostet sie ein Leben, am Körper fällt alles hinter der Stelle ab.'), z('Eigener Meteorit', 'Ist die Taste voll, tippe sie an und dann innerhalb von 3 Sekunden auf das Ziel. Ohne Ziel schlägt er irgendwo ein. Er trifft auch dich.')), abschnitt('Schwierigkeit', h('table', null, h('tr', null, h('th'), h('th', null, 'Leben'), h('th', null, 'Tempo'), h('th', null, 'Warnung')), Object.values(R.GRAD).map(g => h('tr', null, h('th', null, g.name), h('td', null, g.leben), h('td', null, { 6: 'langsam', 4: 'mittel', 3: 'schnell' }[g.schritt]), h('td', null, g.warn + ' s'))))), abschnitt('Extras', z('Schild', 'Fängt einen Treffer ab.'), z('Turbo', 'Fünf Sekunden doppelt so schnell.'), z('Geist', 'Du gleitest durch andere Schlangen, nicht durch Wände.'), z('Magnet', 'Der Apfel springt dir aus der Nähe ins Maul.')), h('p.hinweis', null, 'Steuerung: Daumen auf den Kreis und in die Richtung ziehen. Am Rechner Pfeiltasten und Leertaste.'));
+    zeige('hilfe', kopf('So geht’s', menue), abschnitt('Ziel', z('Punkte sammeln', 'Es gibt immer nur einen Apfel. Jeder Apfel bringt einen Punkt und macht dich länger. Wer am Ende die meisten Punkte hat, gewinnt.')), abschnitt('Leben verlieren', z('Wand oder eigener Körper', 'Ein Leben weg, du wirst zur Seite abgelenkt.'), z('Fremder Körper', 'Ein Leben weg und 3 Sekunden gelähmt.'), z('Kopf an Kopf', 'Beide verlieren ein Leben und sind 5 Sekunden gelähmt.'), z('Danach', 'Du blinkst kurz und bist geschützt.'), z('Keine Leben mehr', 'Nach 30 Sekunden bist du wieder dabei, mit allen Leben und deinen Punkten. Nur bei „Letzter Überlebender“ bleibst du draußen.')), abschnitt('Karten', z('Portale', 'Hinein in ein Portal, heraus beim Partner in derselben Farbe. Die Richtung bleibt.'), z('Offener Rand', 'Bei Durchlauf und Inseln kommst du auf der anderen Seite wieder herein.')), abschnitt('Zuschauen', z('Tablet oder Fernseher', 'Hauptmenü, Zuschauen, Code eingeben. Das Gerät zeigt das Spiel groß und belegt keinen Spielerplatz.')), abschnitt('Meteoriten', z('Warnung', 'Rote Felder zeigen, wo es einschlägt. Einfach 3 Sekunden vorher, Mittel 2, Schwer 1.'), z('Einschlag', 'Eine Welle läuft in vier Stufen nach außen. Am Kopf kostet sie ein Leben, am Körper fällt alles hinter der Stelle ab.'), z('Eigener Meteorit', 'Ist die Taste voll, tippe sie an und dann innerhalb von 3 Sekunden auf das Ziel. Ohne Ziel schlägt er irgendwo ein. Er trifft auch dich.')), abschnitt('Schwierigkeit', h('table', null, h('tr', null, h('th'), h('th', null, 'Leben'), h('th', null, 'Tempo'), h('th', null, 'Warnung')), Object.values(R.GRAD).map(g => h('tr', null, h('th', null, g.name), h('td', null, g.leben), h('td', null, { 6: 'langsam', 4: 'mittel', 3: 'schnell' }[g.schritt]), h('td', null, g.warn + ' s'))))), abschnitt('Extras', z('Schild', 'Fängt einen Treffer ab.'), z('Turbo', 'Fünf Sekunden doppelt so schnell.'), z('Geist', 'Du gleitest durch andere Schlangen, nicht durch Wände.'), z('Magnet', 'Der Apfel springt dir aus der Nähe ins Maul.')), h('p.hinweis', null, 'Steuerung: Daumen auf den Kreis und in die Richtung ziehen. Am Rechner Pfeiltasten und Leertaste.'));
   }
 
   /* ---------- Üben ---------- */
@@ -3913,7 +3947,7 @@ var qrcode = function() {
   }
   function uebungStart() { const u = P.uebung; T.wecken(); S.uebung = true; S.rolle = 'gast'; const e = Object.assign({}, P.einst, { bots: u.bots, modus: 'punkte', teams: false, turnier: 0 }); S.SL = new Spielleiter({ id: MEINID, ich: Object.assign(ichInfo(), { grad: u.grad }), einst: e }); hoere(S.SL); S.SL.starten(); S.SL.infoWeiter(); }
   const gradWahl = (w, f) => wahl(Object.entries(R.GRAD).map(([k, g]) => [k, g.name, g.leben + ' Leben\n' + { 6: 'langsam', 4: 'mittelschnell', 3: 'schnell' }[g.schritt] + '\n' + g.warn + ' s Warnung']), w, f, { name: 'Schwierigkeit' });
-  const dauerRegler = (w, f) => regler('Rundenzeit', 60, 600, 1, w, x => zeit(x) + ' min', (x, fertig) => f(x, fertig));
+  const dauerRegler = (w, f) => regler('Rundenzeit', 60, 600, 60, w, x => x / 60 + (x > 60 ? ' Minuten' : ' Minute'), (x, fertig) => f(x, fertig));
   function kartenWahl(w, f) { const g = h('div.karten', { role: 'radiogroup', 'aria-label': 'Karte' }), t = { durchlauf: 'Rechts raus, links rein', rand: 'Umrandung, du prallst ab', labyrinth: 'Umrandung und Wände', kreuz: 'Vier Räume, enge Mitte', arena: 'Ring mit vier Toren', inseln: 'Ohne Rand, mit Blöcken', portale: 'Rein, woanders wieder raus', zufall: 'Jede Runde eine andere' }; const setz = x => { for (const b of g.children) b.setAttribute('aria-checked', String(b.dataset.w === x)); }; for (const [k, n] of [...Object.entries(R.KARTEN), ['zufall', 'Zufall']]) { const c = k === 'zufall' ? h('span.wuerfel', { 'aria-hidden': 'true' }, '?') : h('canvas'); g.append(h('button', { role: 'radio', 'data-w': k, onclick: () => { T.fx('tipp'); setz(k); f(k); } }, c, h('b', null, n), h('small', null, t[k]))); if (k !== 'zufall') B.vorschau(c, k, P.theme); } setz(w); g.setz = setz; return g; }
 
   /* ---------- Eröffnen, Beitreten ---------- */
@@ -4022,9 +4056,9 @@ var qrcode = function() {
   }
   function rundeWahl(L) {
     const e = L.einst, s = i => { Object.assign(P.einst, i); merken(); S.SL.einstellen(i); }; let tw = 0; const zt = dauerRegler(e.dauer, (x, f) => { clearTimeout(tw); tw = setTimeout(() => s({ dauer: x }), f ? 0 : 150); }), fin = schalter('Finale', 'In den letzten 30 Sekunden zählen Punkte doppelt', e.finale, x => s({ finale: x })); const sicht = m => { zt.hidden = fin.hidden = m !== 'punkte'; }; sicht(e.modus);
-    return h('div.stapel', null, h('h3', null, 'Karte'), kartenWahl(e.karte, x => s({ karte: x })), h('h3', null, 'Modus'), wahl([['punkte', 'Punktejagd', 'Meiste Punkte nach Ablauf der Zeit'], ['ueberleben', 'Letzter Überlebender', 'Ohne Zeitlimit, Meteoriten werden mehr']], e.modus, x => { sicht(x); s({ modus: x }); }, { name: 'Modus' }), zt, h('h3', null, 'Turnier'), wahl([[0, 'Aus'], [3, '3 Runden'], [5, '5 Runden']], e.turnier, x => s({ turnier: +x }), { klein: 1, name: 'Turnier' }), h('h3', null, 'Computer-Gegner'), LB.botr = regler('Anzahl', 0, 5, 1, e.bots, x => x ? String(x) : 'Keine', (x, f) => f && s({ bots: x })), wahl(Object.entries(R.GRAD).map(([k, g]) => [k, g.name]), e.botgrad, x => s({ botgrad: x }), { klein: 1, name: 'Stärke' }), h('h3', null, 'Optionen'), schalter('Teams', 'Rot gegen Blau, Punkte zählen zusammen', e.teams, x => s({ teams: x })), schalter('Extras', 'Schild, Turbo, Geist und Magnet tauchen auf', e.powerups, x => s({ powerups: x })), schalter('Meteoriten-Chaos', 'Einschläge werden immer häufiger', e.chaos, x => s({ chaos: x })), fin, schalter('Rache', 'Ausgeschiedene dürfen weiter Meteoriten abfeuern', e.rache, x => s({ rache: x })));
+    return h('div.stapel', null, h('h3', null, 'Karte'), kartenWahl(e.karte, x => s({ karte: x })), h('h3', null, 'Modus'), wahl([['punkte', 'Punktejagd', 'Meiste Punkte nach Ablauf der Zeit'], ['ueberleben', 'Letzter Überlebender', 'Ohne Zeitlimit. Wer raus ist, bleibt raus']], e.modus, x => { sicht(x); s({ modus: x }); }, { name: 'Modus' }), zt, h('h3', null, 'Turnier'), wahl([[0, 'Aus'], [3, '3 Runden'], [5, '5 Runden']], e.turnier, x => s({ turnier: +x }), { klein: 1, name: 'Turnier' }), h('h3', null, 'Computer-Gegner'), LB.botr = regler('Anzahl', 0, 5, 1, e.bots, x => x ? String(x) : 'Keine', (x, f) => f && s({ bots: x })), wahl(Object.entries(R.GRAD).map(([k, g]) => [k, g.name]), e.botgrad, x => s({ botgrad: x }), { klein: 1, name: 'Stärke' }), h('h3', null, 'Optionen'), schalter('Teams', 'Rot gegen Blau, Punkte zählen zusammen', e.teams, x => s({ teams: x })), schalter('Extras', 'Schild, Turbo, Geist und Magnet tauchen auf', e.powerups, x => s({ powerups: x })), schalter('Meteoriten-Chaos', 'Einschläge werden immer häufiger', e.chaos, x => s({ chaos: x })), fin, schalter('Rache', 'Wer keine Leben hat, darf weiter Meteoriten abfeuern', e.rache, x => s({ rache: x })));
   }
-  const rundeInfo = (L, c) => { const m = L.spieler.filter(p => !p.bot && p.da), e = c || L.einst; return [['Karte', R.KARTEN[e.karte] || 'Zufall'], ['Modus', e.modus === 'punkte' ? 'Punktejagd' : 'Letzter Überlebender'], ['Rundenzeit', e.modus === 'punkte' ? zeit(e.dauer) + ' min' : 'Ohne Limit'], ['Meteoriten', 'etwa alle ' + (c ? c.meteor : R.schnitt(m.map(p => p.meteor))) + ' s' + (e.chaos ? ', immer häufiger' : '')], ['Eigener Meteorit', 'lädt ' + (c ? c.lade : R.schnitt(m.map(p => p.lade))) + ' s'], ['Extras', e.powerups ? 'an' : 'aus'], ['Teams', e.teams ? 'Rot gegen Blau' : 'aus'], e.modus === 'punkte' ? ['Finale', e.finale && e.dauer > 45 ? 'letzte 30 s doppelt' : 'aus'] : null, ['Rache', e.rache ? 'an' : 'aus'], L.einst.turnier ? ['Turnier', L.tur && L.phase === 'info' ? 'Runde ' + L.tur.runde + ' von ' + L.tur.von : L.einst.turnier + ' Runden'] : null].filter(Boolean); };
+  const rundeInfo = (L, c) => { const m = L.spieler.filter(p => !p.bot && p.da), e = c || L.einst; return [['Karte', R.KARTEN[e.karte] || 'Zufall'], ['Modus', e.modus === 'punkte' ? 'Punktejagd' : 'Letzter Überlebender'], ['Rundenzeit', e.modus === 'punkte' ? zeit(e.dauer) + ' min' : 'Ohne Limit'], ['Ohne Leben', e.modus === 'punkte' ? '30 s Pause, dann neu' : 'ausgeschieden'], ['Meteoriten', 'etwa alle ' + (c ? c.meteor : R.schnitt(m.map(p => p.meteor))) + ' s' + (e.chaos ? ', immer häufiger' : '')], ['Eigener Meteorit', 'lädt ' + (c ? c.lade : R.schnitt(m.map(p => p.lade))) + ' s'], ['Extras', e.powerups ? 'an' : 'aus'], ['Teams', e.teams ? 'Rot gegen Blau' : 'aus'], e.modus === 'punkte' ? ['Finale', e.finale && e.dauer > 45 ? 'letzte 30 s doppelt' : 'aus'] : null, ['Rache', e.rache ? 'an' : 'aus'], L.einst.turnier ? ['Turnier', L.tur && L.phase === 'info' ? 'Runde ' + L.tur.runde + ' von ' + L.tur.von : L.einst.turnier + ' Runden'] : null].filter(Boolean); };
   const WEG = { gast: 'Gastgeber', wlan: 'WLAN', netz: 'Internet', umweg: 'Internet-Umweg', offen: 'verbunden', bot: 'Computer' };
   const gradMarke = g => h('span.grad.' + g, null, R.GRAD[g].name);
   function lobbyNeu() {
@@ -4072,19 +4106,21 @@ var qrcode = function() {
   }
   const taktJetzt = j => S.z ? Math.min(S.z.t + 14, S.takt0 + j * R.TPS / 1000) : 0;
   function toene() {
-    for (const e of S.z.ev) { if (e.i <= S.evi) continue; S.evi = e.i; if (S.z.t - e.t > 12) continue; const m = e.nr === S.meinNr; if (e.a === 'punkt') T.fx(e.w > 1 ? 'doppelt' : 'punkt'); else if (e.a === 'pu') T.fx('pu'); else if (e.a === 'prall' && m) T.fx('prall'); else if (e.a === 'leben' && m) { T.fx('leben'); vib([60, 40, 60]); } else if (e.a === 'kopf') T.fx('kopf'); else if (e.a === 'tot') { T.fx('tot'); if (m) vib(300); } else if (e.a === 'welle') { T.fx(e.r ? 'welle' : 'einschlag'); if (!e.r) vib(40); } else if (e.a === 'zielen' && m) T.fx('schuss'); else if (e.a === 'schildweg') T.fx('pu'); else if (e.a === 'los') { T.fx('los'); ansage('Los!', 900); } else if (e.a === 'finale') { T.fx('finale'); T.tempo(1.25); ansage('Finale! Punkte zählen doppelt', 2200); } else if (e.a === 'ende') { ansage('Ende!', 1500); T.stopp(); T.fx('sieg'); } }
+    for (const e of S.z.ev) { if (e.i <= S.evi) continue; S.evi = e.i; if (S.z.t - e.t > 12) continue; const m = e.nr === S.meinNr; if (e.a === 'punkt') T.fx(e.w > 1 ? 'doppelt' : 'punkt'); else if (e.a === 'pu') T.fx('pu'); else if (e.a === 'prall' && m) T.fx('prall'); else if (e.a === 'leben' && m) { T.fx('leben'); vib([60, 40, 60]); } else if (e.a === 'kopf') T.fx('kopf'); else if (e.a === 'tot') { T.fx('tot'); if (m) vib(300); } else if (e.a === 'wieder' && m) { T.fx('los'); ansage('Weiter geht’s!', 1200); } else if (e.a === 'welle') { T.fx(e.r ? 'welle' : 'einschlag'); if (!e.r) vib(40); } else if (e.a === 'zielen' && m) T.fx('schuss'); else if (e.a === 'schildweg') T.fx('pu'); else if (e.a === 'los') { T.fx('los'); ansage('Los!', 900); } else if (e.a === 'finale') { T.fx('finale'); T.tempo(1.25); ansage('Finale! Punkte zählen doppelt', 2200); } else if (e.a === 'ende') { ansage('Ende!', 1500); T.stopp(); T.fx('sieg'); } }
     for (const m of S.z.m) if (!m.w && S.z.t < m.te && m.te - S.z.t <= S.warn * R.TPS) { S.gewarnt = S.gewarnt || new Set(); if (!S.gewarnt.has(m.i)) { S.gewarnt.add(m.i); T.fx('warn'); if (S.gewarnt.size > 50) S.gewarnt = new Set([m.i]); } }
   }
   const vib = m => { try { if (P.ton && navigator.vibrate) navigator.vibrate(m); } catch (e) { } };
   let ansUhr; function ansage(t, ms) { if (!SP) return; SP.gross.textContent = t; SP.gross.classList.remove('an'); void SP.gross.offsetWidth; SP.gross.classList.add('an'); clearTimeout(ansUhr); ansUhr = setTimeout(() => { if (SP) { SP.gross.textContent = ''; SP.gross.classList.remove('an'); } }, ms); }
   const spruch = (nr, n) => { if (bild && SPRUECHE[n]) { bild.sprich(nr, SPRUECHE[n]); T.fx('nachricht'); } };
+  /* Sekunden bis zum Wiedereinstieg, 0 = keiner */
+  const wiederIn = s => { const w = S.z && S.z.phase === 'lauf' ? R.wiederAb(S.L.cfg, s) : 0; return w ? Math.max(1, Math.ceil((w - S.z.t) / R.TPS)) : 0; };
   function hudNeu() {
     if (!SP || !S.L) return; const L = S.L, st = new Map((S.z ? S.z.s : []).map(s => [s.nr, s])), teil = Object.values(L.teil);
     for (const p of teil) {
       let c = SP.chips[p.nr]; if (!c) { c = SP.chips[p.nr] = { e: h('li' + (p.nr === S.meinNr ? '.ich' : ''), { style: '--f:' + B.farbe(p.farbe, 'peppig') + (L.cfg.teams ? ';--t:' + (p.team ? '#3d8bff' : '#ff4a4a') : '') }), n: h('span.n', null, p.name), p: h('b', null, '0'), l: h('span.leben') }; c.e.append(c.n, c.p, c.l); SP.hud.append(c.e); }
-      const s = st.get(p.nr); if (!s) continue; const max = R.GRAD[p.grad].leben, k = s.punkte + '|' + s.leben + '|' + (s.tot ? 1 : 0) + '|' + s.weg; if (c.k === k) continue; c.k = k; c.p.textContent = s.punkte; c.l.replaceChildren(...Array.from({ length: max }, (_, i) => h('i' + (i < s.leben ? '.voll' : '')))); c.e.classList.toggle('tot', !!s.tot); c.e.classList.toggle('fort', !!s.weg);
+      const s = st.get(p.nr); if (!s) continue; const max = R.GRAD[p.grad].leben, wz = wiederIn(s), k = wz + '|' + s.punkte + '|' + s.leben + '|' + (s.tot ? 1 : 0) + '|' + s.weg; if (c.k === k) continue; c.k = k; c.p.textContent = s.punkte; c.l.replaceChildren(...(wz ? [h('em', null, 'neu in ' + wz + ' s')] : Array.from({ length: max }, (_, i) => h('i' + (i < s.leben ? '.voll' : ''))))); c.e.classList.toggle('tot', !!s.tot); c.e.classList.toggle('fort', !!s.weg);
     }
-    const n = st.size || teil.length; SP.hud.dataset.n = n; const ich = st.get(S.meinNr); const mitte = !L.teil[S.meinNr] || !ich && S.z; SP.zu.hidden = S.schau || !(mitte || (ich && ich.tot)); if (S.schau && S.z) { const ue = L.cfg.modus === 'ueberleben'; S.z.s.slice().sort((a, b) => ue ? !!a.tot - !!b.tot || b.punkte - a.punkte : b.punkte - a.punkte || b.leben - a.leben).forEach((s, i) => { const c = SP.chips[s.nr]; if (c) c.e.style.order = i; }); } if (!SP.zu.hidden) SP.zu.textContent = mitte ? 'Du schaust zu. Ab der nächsten Runde bist du dabei.' : L.cfg.rache ? 'Ausgeschieden. Räche dich mit Meteoriten!' : 'Ausgeschieden. Deine Punkte zählen weiter.';
+    const n = st.size || teil.length; SP.hud.dataset.n = n; const ich = st.get(S.meinNr); const mitte = !L.teil[S.meinNr] || !ich && S.z; SP.zu.hidden = S.schau || !(mitte || (ich && ich.tot)); if (S.schau && S.z) { const ue = L.cfg.modus === 'ueberleben'; S.z.s.slice().sort((a, b) => ue ? !!a.tot - !!b.tot || b.punkte - a.punkte : b.punkte - a.punkte || b.leben - a.leben).forEach((s, i) => { const c = SP.chips[s.nr]; if (c) c.e.style.order = i; }); } const wi = ich ? wiederIn(ich) : 0; if (!SP.zu.hidden) SP.zu.textContent = mitte ? 'Du schaust zu. Ab der nächsten Runde bist du dabei.' : wi ? 'Neue Leben in ' + wi + ' s' + (L.cfg.rache ? '. Räche dich mit Meteoriten!' : '') : L.cfg.rache ? 'Ausgeschieden. Räche dich mit Meteoriten!' : 'Ausgeschieden. Deine Punkte zählen weiter.';
   }
   function malen(j, dt) {
     if (!SP || !S.L) return; if (!S.z) return; const L = S.L, t = taktJetzt(j), los = Math.round(L.cfg.vorlauf * R.TPS), ich = S.z.s.find(s => s.nr === S.meinNr);
