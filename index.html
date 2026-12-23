@@ -82,6 +82,9 @@ input[type=range]::-moz-range-thumb{width:20px;height:32px;background:#fff;borde
 .schalter{width:100%;min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:7px 0;border-bottom:1px solid var(--linie)}.schalter:last-child{border-bottom:0}
 .schalter small{display:block;line-height:1.2}.schalter i{flex:none;width:54px;height:28px;background:rgba(255,255,255,.18);position:relative}
 .schalter i::after{content:'';position:absolute;left:4px;top:4px;width:20px;height:20px;background:#fff;transition:transform .12s}.schalter[aria-checked=true] i{background:var(--akz)}.schalter[aria-checked=true] i::after{transform:translateX(26px)}
+.exknopf{height:auto;display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:10px 14px;margin-top:12px}.exknopf small{font-size:16px;line-height:1.2;font-weight:400;color:var(--leise)}
+.kasten.extras{padding-bottom:0}.extras h3{margin:18px 0 6px}.extras .wahl.klein:has(:nth-child(4)){grid-template-columns:repeat(2,1fr)}.extras .regler{margin-top:14px}.extras .schalter canvas,.mitbild canvas{flex:none;width:36px;height:36px}.extras .schalter>span{flex:1;text-align:left}.exfuss{position:sticky;bottom:-18px;background:#171b21;padding:12px 0 18px;margin-top:8px}
+.mitbild{display:grid;grid-template-columns:36px 1fr;column-gap:12px}.mitbild canvas{grid-row:span 2}
 .karten{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.karten button{padding:6px;background:rgba(255,255,255,.07);border-bottom:3px solid transparent}.karten canvas{width:100%;height:auto;aspect-ratio:1;margin-bottom:6px}.wuerfel{display:grid;place-items:center;aspect-ratio:1;margin-bottom:6px;background:rgba(0,0,0,.4);font-size:64px;font-weight:700;color:var(--akz)}.karten b{display:block;font-size:19px;line-height:1.1}.karten small{display:block;font-size:15px;line-height:1.15;margin-top:2px}.karten [aria-checked=true]{background:rgba(255,106,26,.2);border-bottom-color:var(--akz)}
 .eingabe,.codefeld{width:100%;background:rgba(0,0,0,.45);border:0;border-bottom:3px solid var(--linie);padding:10px 12px;font-size:24px;font-weight:700}.eingabe:focus,.codefeld:focus{border-bottom-color:var(--akz);outline:0}
 .codefeld{font-size:62px;line-height:1;letter-spacing:.22em;text-align:center;padding:12px 0 12px .22em;text-transform:uppercase}.feldfehler{color:var(--gelb);min-height:26px;padding:4px 0}
@@ -127,6 +130,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;text-align:left;
 .kreuz button{display:grid;place-items:center;padding:0;border:0;background:#2a313b;color:#dfe6ee;pointer-events:none}.kreuz button::after{content:'';width:52%;aspect-ratio:1;background:currentColor;clip-path:polygon(50% 12%,96% 82%,4% 82%)}.kreuz i{grid-area:2/2;background:#2a313b}
 .kreuz .p0{grid-area:1/2;border-radius:12px 12px 0 0}.kreuz .p1{grid-area:2/3;border-radius:0 12px 12px 0}.kreuz .p2{grid-area:3/2;border-radius:0 0 12px 12px}.kreuz .p3{grid-area:2/1;border-radius:12px 0 0 12px}.kreuz .p1::after{transform:rotate(90deg)}.kreuz .p2::after{transform:rotate(180deg)}.kreuz .p3::after{transform:rotate(270deg)}
 .kreuz[data-d="0"] .p0,.kreuz[data-d="1"] .p1,.kreuz[data-d="2"] .p2,.kreuz[data-d="3"] .p3{background:var(--akz);color:var(--akz-t)}
+.dreh .kreuz button,.dreh .kreuz i{background:#7a1f6c}.dreh .kreuz button{color:#ffc4f5}
 .meteor{grid-area:met;place-self:center;position:relative;width:min(132px,21vh,36vw);aspect-ratio:1;display:grid;place-items:center;touch-action:none;text-align:center}.ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--akz) var(--an,0deg),#2a313b 0)}.ring::after{content:'';position:absolute;inset:9px;border-radius:50%;background:#1b2027}.meteor .text{position:relative;display:flex;flex-direction:column;line-height:1.05;padding:0 12px}.meteor b{font-size:21px}.meteor small{color:var(--leise)}
 .meteor[data-z=voll] .ring::after{background:var(--akz)}.meteor[data-z=voll]{color:var(--akz-t)}.meteor[data-z=voll] small{color:var(--akz-t)}.meteor[data-z=zielt] .ring{background:var(--rot);animation:puls .3s infinite alternate}.meteor[data-z=zielt] small{color:#fff;font-weight:700}.meteor[data-z=aus]{opacity:.35}
 .spruchwahl{position:absolute;right:calc(6px + var(--sr));top:calc(48px + var(--st));z-index:5;display:grid;grid-template-columns:repeat(2,1fr);gap:4px;background:#0b0d11;padding:6px;border-top:3px solid var(--akz)}.spruchwahl button{min-height:46px;min-width:104px;padding:4px 10px;background:#262d36;text-align:center;font-weight:700}
@@ -160,7 +164,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;text-align:left;
 </style></head><body data-seite="menue">
 <canvas id="kulisse" aria-hidden="true"></canvas><main id="seite"></main><footer id="status"></footer><canvas id="konfetti" hidden aria-hidden="true"></canvas><div id="dialog" hidden></div><div id="meldung" role="status" hidden></div>
 <noscript>HRML braucht JavaScript.</noscript>
-<script>window.HRML_VERSION="2.3";window.HRML_HASH=location.hash;</script>
+<script>window.HRML_VERSION="2.4";window.HRML_HASH=location.hash;</script>
 <script>/* src/fremd/qrcode.js */
 //---------------------------------------------------------------------
 //
@@ -2475,9 +2479,11 @@ var qrcode = function() {
   const TURBO = { 6: 3, 4: 2, 3: 2 };
   const KARTEN = { durchlauf: 'Durchlauf', rand: 'Rand', labyrinth: 'Labyrinth', kreuz: 'Kreuz', arena: 'Arena', inseln: 'Inseln', portale: 'Portale' };
   const OFFEN = { durchlauf: 1, inseln: 1 };                      // ohne Rand: rechts raus, links rein
-  const PU = ['schild', 'turbo', 'geist', 'magnet'];
+  const PU = ['schild', 'turbo', 'geist', 'magnet', 'herz', 'doppelt', 'schere', 'sprung', 'eis', 'dreh', 'tinte', 'dieb', 'regen', 'bombe'];
+  const PU_NETT = ['schild', 'turbo', 'geist', 'magnet', 'herz', 'doppelt', 'schere', 'sprung', 'regen'], PU_STANDARD = PU.filter(a => a !== 'dreh' && a !== 'tinte');
+  const HAEUFIG = { selten: [14, 10], normal: [8, 6], oft: [4, 4], dauer: [1.5, 1.5] }, WIRKUNG = { kurz: 0.6, normal: 1, lang: 1.6 };      // Sekunden bis zum nächsten Extra: fest + zufällig
   const WIEDER = 30 * TPS;                                        // so lange pausiert, wer keine Leben mehr hat (nur Punktejagd)
-  const PU_DAUER = { schild: 15, turbo: 5, geist: 6, magnet: 8 };
+  const PU_DAUER = { schild: 15, turbo: 5, geist: 6, magnet: 8, doppelt: 10, eis: 4, dreh: 5, tinte: 4, regen: 10 };
   const WARN = 3 * TPS, STUFE = TPS, GLUT = 10, RADIUS = 3, SCHUTZ = Math.round(1.5 * TPS), LAHM_KOERPER = 3 * TPS, LAHM_KOPF = 5 * TPS, ZIELZEIT = 3 * TPS;
   const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
   const c2 = (x, y) => y * G + x;
@@ -2522,16 +2528,17 @@ var qrcode = function() {
 
   /* ---------- Runde anlegen ---------- */
   function neu(cfg, spieler, saat) {
-    const c = Object.assign({ karte: 'durchlauf', dauer: 180, modus: 'punkte', teams: false, chaos: false, meteor: 30, lade: 30, powerups: true, finale: true, rache: true, vorlauf: 3 }, cfg);
-    const Z = { v: 1, t: 0, phase: 'vorlauf', los: Math.round(c.vorlauf * TPS), cfg: c, s: [], punkt: -1, pu: null, puNaechst: 0, m: [], mi: 1, mNaechst: 0, ev: [], evi: 1, rng: (saat === undefined ? Math.floor(Math.random() * 2 ** 31) : saat) | 0, ende: 0, finale: false };
+    const c = Object.assign({ karte: 'durchlauf', dauer: 180, modus: 'punkte', teams: false, chaos: false, meteor: 30, lade: 30, extras: PU_STANDARD, haeufig: 'normal', menge: 2, wirkung: 'normal', aufholen: true, finale: true, rache: true, vorlauf: 3 }, cfg);
+    if (c.powerups === false) c.extras = [];
+    const Z = { v: 1, t: 0, phase: 'vorlauf', los: Math.round(c.vorlauf * TPS), cfg: c, s: [], punkt: -1, pu: [], puNaechst: 0, aepfel: [], regenBis: 0, m: [], mi: 1, mNaechst: 0, ev: [], evi: 1, rng: (saat === undefined ? Math.floor(Math.random() * 2 ** 31) : saat) | 0, ende: 0, finale: false };
     spieler.forEach((p, i) => {
       const g = GRAD[p.grad] || GRAD.einfach, [x, y, d] = startVon(c.karte)[i % START.length], k = [];
       for (let j = 0; j < 4; j++) k.push(c2(x - DX[d] * j, y - DY[d] * j));
       Z.s.push({ nr: p.nr, grad: p.grad in GRAD ? p.grad : 'einfach', team: p.team | 0, bot: !!p.bot, k, d, q: [], w: 0, leben: g.leben, punkte: 0, lahm: 0, schutz: 0, naechst: Z.los + 1, lade: Z.los + Math.round(c.lade * TPS), ziel: 0,
-        turbo: 0, geist: 0, magnet: 0, schild: 0, tot: 0, raus: 0, vor: 0, weg: false, st: { wand: 0, selbst: 0, rempler: 0, kopf: 0, meteor: 0, ab: 0, eigen: 0, scharf: 0, pu: 0, max: 4, weg: 0, schuss: 0, block: 0 } });
+        turbo: 0, geist: 0, magnet: 0, schild: 0, doppelt: 0, eis: 0, dreh: 0, tinte: 0, tot: 0, raus: 0, vor: 0, weg: false, st: { wand: 0, selbst: 0, rempler: 0, kopf: 0, meteor: 0, ab: 0, eigen: 0, scharf: 0, pu: 0, max: 4, weg: 0, schuss: 0, block: 0 } });
     });
     Z.mNaechst = Z.los + meteorAbstand(Z);
-    Z.puNaechst = Z.los + Math.round((8 + rnd(Z) * 8) * TPS);
+    Z.puNaechst = Z.los + pauseExtra(Z);
     neuerPunkt(Z);
     return Z;
   }
@@ -2568,12 +2575,14 @@ var qrcode = function() {
     for (const s of Z.s) if (!s.tot) for (const c of s.k) b[c] = 1;
     return b;
   }
-  function freiesFeld(Z) {
+  function freiesFeld(Z, nah) {                         // nah: möglichst in der Nähe dieser Schlange, aber nicht direkt davor
     const b = belegung(Z), f = [];
     if (Z.punkt >= 0) b[Z.punkt] = 1;
-    if (Z.pu) b[Z.pu.c] = 1;
+    for (const e of Z.pu) b[e.c] = 1; for (const a of Z.aepfel) b[a] = 1;
     for (let i = 0; i < FELDER; i++) if (!b[i]) f.push(i);
-    return f.length ? waehle(Z, f) : -1;
+    if (!f.length) return -1; if (!nah) return waehle(Z, f);
+    let best = -1, w = 1e9; for (let i = 0; i < 12; i++) { const c = waehle(Z, f), [x, y] = abstand(Z, c, nah.k[0]), d = x + y < 4 ? 99 : x + y; if (d < w) { w = d; best = c; } }
+    return best;
   }
   function neuerPunkt(Z) { Z.punkt = -1; Z.punkt = freiesFeld(Z); }
 
@@ -2602,7 +2611,7 @@ var qrcode = function() {
   /* freier Platz für vier Glieder mit Auslauf, möglichst weit weg von anderen Köpfen und Meteoriten */
   function startplatz(Z) {
     const b = belegung(Z), koepfe = lebende(Z).map(s => s.k[0]); let best = null;
-    if (Z.punkt >= 0) b[Z.punkt] = 1; if (Z.pu) b[Z.pu.c] = 1;
+    if (Z.punkt >= 0) b[Z.punkt] = 1; for (const e of Z.pu) b[e.c] = 1; for (const a of Z.aepfel) b[a] = 1;
     const pruefe = (c, d, lang, vor) => {
       const k = [c]; if (b[c]) return;
       for (let j = 1; j < lang; j++) { const n = nachbar(Z, k[j - 1], (d + 2) % 4); if (n < 0 || b[n] || k.includes(n) || nachbar(Z, n, d) !== k[j - 1]) return; k.push(n); }
@@ -2620,8 +2629,44 @@ var qrcode = function() {
   }
   function wiederkommen(Z, s) {
     const p = startplatz(Z); if (!p) return;                       // alles voll: nächster Takt
-    Object.assign(s, { k: p.k, d: p.d, q: [], w: 0, leben: GRAD[s.grad].leben, lahm: 0, turbo: 0, geist: 0, magnet: 0, schild: 0, tot: 0, naechst: Z.t + TPS, schutz: Z.t + TPS + 2 * SCHUTZ });
+    Object.assign(s, { k: p.k, d: p.d, q: [], w: 0, leben: GRAD[s.grad].leben, lahm: 0, turbo: 0, geist: 0, magnet: 0, schild: 0, doppelt: 0, eis: 0, dreh: 0, tinte: 0, vor: 0, tot: 0, naechst: Z.t + TPS, schutz: Z.t + TPS + 2 * SCHUTZ });
     ereignis(Z, 'wieder', { nr: s.nr, c: p.k[0] });
+  }
+
+  /* ---------- Extras ---------- */
+  const pauseExtra = Z => { const [a, b] = HAEUFIG[Z.cfg.haeufig] || HAEUFIG.normal; return Math.round((a + rnd(Z) * b) * TPS); };
+  const wirkzeit = (Z, art) => Z.t + Math.round(PU_DAUER[art] * TPS * (WIRKUNG[Z.cfg.wirkung] || 1));
+  const gegner = (Z, s) => Z.s.filter(o => o !== s && !o.tot && !o.weg && !freunde(Z, s, o));
+  const fuehrt = l => l.slice().sort((a, b) => b.punkte - a.punkte)[0];
+  /* nur Extras, die gerade etwas bewirken können */
+  function moeglich(Z, art) {
+    const l = lebende(Z).filter(s => !s.weg);
+    if (Z.cfg.modus === 'ueberleben' && (art === 'herz' || art === 'schild') && laufzeit(Z) > 180 * TPS) return false;      // die Runde soll enden
+    if (art === 'herz') return l.some(s => s.leben < GRAD[s.grad].leben);
+    if (art === 'schere') return l.some(s => s.k.length > 6);
+    if (art === 'dieb') return l.some(s => gegner(Z, s).some(o => o.punkte > 0));
+    if (art === 'regen') return !Z.aepfel.length;
+    return !(art === 'eis' || art === 'dreh' || art === 'tinte') || l.some(s => gegner(Z, s).length);
+  }
+  function neuesExtra(Z) {
+    const a = Z.cfg.extras.filter(art => PU.includes(art) && moeglich(Z, art) && !Z.pu.some(e => e.art === art)); if (!a.length) return;
+    let nah = null; const l = lebende(Z).filter(s => !s.weg);
+    if (Z.cfg.aufholen && l.length > 1 && rnd(Z) < 0.6) { const u = l.slice().sort((x, y) => x.punkte - y.punkte); if (u[0].punkte < u[u.length - 1].punkte) nah = u[0]; }      // Aufholhilfe
+    const c = freiesFeld(Z, nah), art = waehle(Z, a); if (c < 0) return;
+    Z.pu.push({ c, art, bis: Z.t + 12 * TPS }); ereignis(Z, 'punew', { c, art });
+  }
+  function nimmExtra(Z, s, art, c) {
+    let an = []; s.st.pu++;
+    if (['schild', 'turbo', 'geist', 'magnet', 'doppelt'].includes(art)) s[art] = wirkzeit(Z, art);
+    else if (art === 'herz') s.leben = Math.min(GRAD[s.grad].leben, s.leben + 1);
+    else if (art === 'schere') { const n = Math.max(3, Math.ceil(s.k.length / 2)); if (s.k.length > n) { ereignis(Z, 'ab', { nr: s.nr, k: s.k.slice(n, n + 60) }); s.k.length = n; } s.w = 0; }
+    else if (art === 'sprung') { const p = startplatz(Z), l = s.k.length + s.w; if (p) { ereignis(Z, 'sprung', { nr: s.nr, c: p.k[0] }); Object.assign(s, { k: p.k, d: p.d, q: [], w: Math.max(0, l - p.k.length), naechst: Z.t + (TPS >> 1), vor: 0, schutz: Math.max(s.schutz, Z.t + SCHUTZ) }); } }
+    else if (art === 'eis' || art === 'tinte') { an = gegner(Z, s); for (const o of an) o[art] = wirkzeit(Z, art); }
+    else if (art === 'dreh') { const o = fuehrt(gegner(Z, s)); if (o) { o.dreh = wirkzeit(Z, art); an = [o]; } }
+    else if (art === 'dieb') { const o = fuehrt(gegner(Z, s)); if (o && o.punkte > 0) { o.punkte--; s.punkte++; an = [o]; } }
+    else if (art === 'regen') { Z.aepfel = []; for (let i = 0; i < 4; i++) { const f = freiesFeld(Z); if (f >= 0) Z.aepfel.push(f); } Z.regenBis = wirkzeit(Z, art); }
+    else if (art === 'bombe') meteor(Z, s.k[s.k.length - 1], s.nr).b = 1;
+    ereignis(Z, 'pu', { nr: s.nr, c, art, an: an.map(o => o.nr) });
   }
 
   /* ---------- Bewegung ---------- */
@@ -2643,14 +2688,10 @@ var qrcode = function() {
     s.k.unshift(n); s.st.weg++;
     if (s.w > 0) { s.w--; if (s.k.length > s.st.max) s.st.max = s.k.length; } else s.k.pop();
     const nah = c => { if (c < 0) return false; if (c === n) return true; if (s.magnet <= Z.t) return false; const [a, b] = abstand(Z, c, n); return a <= 2 && b <= 2; };
-    if (nah(Z.punkt)) {
-      const wert = Z.finale ? 2 : 1; s.punkte += wert; s.w++;
-      ereignis(Z, 'punkt', { nr: s.nr, c: Z.punkt, w: wert }); neuerPunkt(Z);
-    }
-    if (Z.pu && nah(Z.pu.c)) {
-      const art = Z.pu.art; s[art] = Z.t + PU_DAUER[art] * TPS; s.st.pu++;
-      ereignis(Z, 'pu', { nr: s.nr, c: Z.pu.c, art }); Z.pu = null;
-    }
+    const frisst = c => { const wert = (Z.finale ? 2 : 1) * (s.doppelt > Z.t ? 2 : 1); s.punkte += wert; s.w++; ereignis(Z, 'punkt', { nr: s.nr, c, w: wert }); };
+    if (nah(Z.punkt)) { frisst(Z.punkt); neuerPunkt(Z); }
+    for (const a of Z.aepfel.filter(nah)) { Z.aepfel.splice(Z.aepfel.indexOf(a), 1); frisst(a); }
+    const e = Z.pu.find(e => nah(e.c)); if (e) { Z.pu.splice(Z.pu.indexOf(e), 1); nimmExtra(Z, s, e.art, e.c); }
   }
   function umdrehen(Z, s) {
     s.k.reverse(); s.q = [];
@@ -2701,7 +2742,7 @@ var qrcode = function() {
     s.naechst = Z.t + 1;
     ereignis(Z, 'wach', { nr: s.nr });
   }
-  const tempo = (Z, s) => { const b = GRAD[s.grad].schritt; return s.turbo > Z.t ? TURBO[b] : b; };
+  const tempo = (Z, s) => { const b = GRAD[s.grad].schritt; const t = s.turbo > Z.t ? TURBO[b] : b; return s.eis > Z.t ? Math.round(t * 1.7) : t; };
 
   /* ---------- Meteoriten ---------- */
   const RINGE = {};
@@ -2765,6 +2806,7 @@ var qrcode = function() {
   /* ---------- Eingaben ---------- */
   function lenken(Z, nr, d) {
     const s = finde(Z, nr); if (!s || s.tot || !(d >= 0 && d < 4) || s.lahm > Z.t) return;
+    if (s.dreh > Z.t) d = (d + 2) % 4;                             // Verdreht: Pfeile wirken umgekehrt
     const letzte = s.q.length ? s.q[s.q.length - 1] : s.d;
     if (d === letzte || (d === (letzte + 2) % 4 && s.k.length > 1)) return;
     /* Nicht den ganzen Schritt abwarten: höchstens einen halben früher abbiegen. Der nächste Schritt dauert entsprechend länger, schneller wird niemand. */
@@ -2789,7 +2831,7 @@ var qrcode = function() {
     const tp = tempo(Z, s), b = belegung(Z), kopf = s.k[0];
     if (s.geist > Z.t) { const w = wandVon(Z.cfg.karte); for (let i = 0; i < FELDER; i++) b[i] = w[i]; }
     for (const o of Z.s) if (o !== s && !o.tot && s.geist <= Z.t) for (let d = 0; d < 4; d++) { const n = nachbar(Z, o.k[0], d); if (n >= 0 && !b[n] && n !== Z.punkt) b[n] = 2; }   // Felder vor fremden Köpfen meiden
-    const fehler = { einfach: 0.05, mittel: 0.025, schwer: 0.01 }[s.grad];
+    const fehler = { einfach: 0.05, mittel: 0.025, schwer: 0.01 }[s.grad] + (s.dreh > Z.t ? 0.2 : 0) + (s.tinte > Z.t ? 0.1 : 0);
     const dirs = [0, 1, 2, 3].filter(d => s.k.length < 2 || d !== (s.d + 2) % 4);
     const wert = dirs.map(d => {
       const n = nachbar(Z, kopf, d); if (n < 0 || b[n] === 1) return { d, w: -1e6 };
@@ -2800,8 +2842,8 @@ var qrcode = function() {
       const grenze = Math.max(60, s.k.length * 2);
       for (let i = 0; i < q.length; i++) {
         const c = q[i]; raum++;
-        if (c === Z.punkt && weg < 0) weg = seh[c];
-        if (Z.pu && c === Z.pu.c && pu < 0) pu = seh[c];
+        if (weg < 0 && (c === Z.punkt || Z.aepfel.includes(c))) weg = seh[c];
+        if (pu < 0 && Z.pu.some(e => e.c === c)) pu = seh[c];
         if (raum > grenze && (weg >= 0 || Z.punkt < 0)) break;
         for (let e = 0; e < 4; e++) { const m = nachbar(Z, c, e); if (m >= 0 && seh[m] < 0 && b[m] !== 1 && !(seh[c] < 8 && gefahr(Z, s, m, (seh[c] + 2) * tp))) { seh[m] = seh[c] + 1; q.push(m); } }
       }
@@ -2848,11 +2890,8 @@ var qrcode = function() {
     }
     if (Z.t >= Z.mNaechst) { meteor(Z, -1, -1); Z.mNaechst = Z.t + meteorAbstand(Z); }
     meteoriten(Z);
-    if (Z.pu && Z.t >= Z.pu.bis) Z.pu = null;
-    if (c.powerups && Z.t >= Z.puNaechst) {
-      const f = freiesFeld(Z); if (f >= 0) { Z.pu = { c: f, art: waehle(Z, PU), bis: Z.t + 10 * TPS }; ereignis(Z, 'punew', { c: f, art: Z.pu.art }); }
-      Z.puNaechst = Z.t + Math.round((14 + rnd(Z) * 10) * TPS);
-    }
+    if (Z.pu.length) Z.pu = Z.pu.filter(e => Z.t < e.bis); if (Z.aepfel.length && Z.t >= Z.regenBis) Z.aepfel = [];
+    if (c.extras.length && Z.t >= Z.puNaechst) { if (Z.pu.length < c.menge) neuesExtra(Z); Z.puNaechst = Z.t + pauseExtra(Z); }
     if (Z.punkt < 0) neuerPunkt(Z);
     pruefeEnde(Z);
     return Z;
@@ -2914,17 +2953,17 @@ var qrcode = function() {
     return k;
   }
   function schnapp(Z) {
-    return { t: Z.t, ph: Z.phase, p: Z.punkt, f: Z.finale ? 1 : 0, u: Z.pu ? [Z.pu.c, Z.pu.art, Z.pu.bis] : 0, m: Z.m.map(m => [m.i, m.c, m.wer, m.te]),
-      s: Z.s.map(s => [s.nr, koerperText(Z, s.k), s.d, s.leben, s.punkte, s.lahm, s.schutz, s.lade, s.ziel, s.turbo, s.geist, s.magnet, s.schild, s.tot, s.weg ? 1 : 0]),
+    return { t: Z.t, ph: Z.phase, p: Z.punkt, f: Z.finale ? 1 : 0, u: Z.pu.map(e => [e.c, e.art, e.bis]), w: Z.aepfel, m: Z.m.map(m => [m.i, m.c, m.wer, m.te, m.b ? 1 : 0]),
+      s: Z.s.map(s => [s.nr, koerperText(Z, s.k), s.d, s.leben, s.punkte, s.lahm, s.schutz, s.lade, s.ziel, s.turbo, s.geist, s.magnet, s.schild, s.tot, s.weg ? 1 : 0, s.doppelt, s.eis, s.dreh, s.tinte]),
       e: Z.ev.filter(e => e.t > Z.t - 30) };
   }
   function entpacken(a, karte) {
-    return { t: a.t, phase: a.ph, punkt: a.p, finale: !!a.f, pu: a.u ? { c: a.u[0], art: a.u[1], bis: a.u[2] } : null, m: a.m.map(m => ({ i: m[0], c: m[1], wer: m[2], te: m[3] })),
-      s: a.s.map(s => ({ nr: s[0], k: koerperLesen(karte, s[1]), d: s[2], leben: s[3], punkte: s[4], lahm: s[5], schutz: s[6], lade: s[7], ziel: s[8], turbo: s[9], geist: s[10], magnet: s[11], schild: s[12], tot: s[13], weg: !!s[14] })), ev: a.e };
+    return { t: a.t, phase: a.ph, punkt: a.p, finale: !!a.f, pu: a.u.map(e => ({ c: e[0], art: e[1], bis: e[2] })), aepfel: a.w, m: a.m.map(m => ({ i: m[0], c: m[1], wer: m[2], te: m[3], b: m[4] })),
+      s: a.s.map(s => ({ nr: s[0], k: koerperLesen(karte, s[1]), d: s[2], leben: s[3], punkte: s[4], lahm: s[5], schutz: s[6], lade: s[7], ziel: s[8], turbo: s[9], geist: s[10], magnet: s[11], schild: s[12], tot: s[13], weg: !!s[14], doppelt: s[15], eis: s[16], dreh: s[17], tinte: s[18] })), ev: a.e };
   }
   const schnitt = a => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : 30;
 
-  return { G, TPS, GRAD, KARTEN, OFFEN, PORTALE, portalZiel, startVon, PU, PU_DAUER, WIEDER, wiederAb, WARN, STUFE, GLUT, RADIUS, ZIELZEIT, DX, DY, START, wandVon, neu, takt, lenken, feuern, zielen, darfFeuern, beenden, ergebnis, schnapp, entpacken, ring, nachbar, abstand, schnitt, laufzeit, lebende, finde, tempo, meteor, koerperText, koerperLesen, belegung };
+  return { PU_NETT, PU_STANDARD, HAEUFIG, WIRKUNG, nimmExtra, G, TPS, GRAD, KARTEN, OFFEN, PORTALE, portalZiel, startVon, PU, PU_DAUER, WIEDER, wiederAb, WARN, STUFE, GLUT, RADIUS, ZIELZEIT, DX, DY, START, wandVon, neu, takt, lenken, feuern, zielen, darfFeuern, beenden, ergebnis, schnapp, entpacken, ring, nachbar, abstand, schnitt, laufzeit, lebende, finde, tempo, meteor, koerperText, koerperLesen, belegung };
 });
 
 /* src/bestenliste.js */
@@ -2980,8 +3019,9 @@ var qrcode = function() {
   const HUETE = { keiner: 'Ohne', krone: 'Krone', zylinder: 'Zylinder', cap: 'Cap', party: 'Partyhut', helm: 'Hörnerhelm' };
   const AUGEN = { normal: 'Normal', boese: 'Böse', muede: 'Müde', brille: 'Sonnenbrille', zyklop: 'Zyklop' };
   const THEMEN = { peppig: 'Peppig', skizze: 'Skizze', klassisch: 'Klassisch' };
-  const PU_NAME = { schild: 'Schild', turbo: 'Turbo', geist: 'Geist', magnet: 'Magnet' };
-  const PU_FARBE = { schild: '#39a7ff', turbo: '#ff9d00', geist: '#c9b8ff', magnet: '#ff4d6d' };
+  const PU_NAME = { schild: 'Schild', turbo: 'Turbo', geist: 'Geist', magnet: 'Magnet', herz: 'Herz', doppelt: 'Doppelt', schere: 'Schere', sprung: 'Sprung', eis: 'Eis', dreh: 'Verdreht', tinte: 'Tinte', dieb: 'Dieb', regen: 'Apfelregen', bombe: 'Bombe' };
+  const PU_FARBE = { schild: '#39a7ff', turbo: '#ff9d00', geist: '#c9b8ff', magnet: '#ff4d6d', herz: '#ff2f55', doppelt: '#e0a800', schere: '#2fb8a0', sprung: '#8a5cff', eis: '#4cc9f0', dreh: '#e040c8', tinte: '#4a4f8c', dieb: '#5b6475', regen: '#3fae49', bombe: '#e8541e' };
+  const TREFFER = { eis: 'Gebremst!', dreh: 'Verdreht!', tinte: 'Platsch!', dieb: '−1' };
   const SCHRIFT = { peppig: "'Lilita One'", skizze: "'Patrick Hand'", klassisch: "'Press Start 2P'" };
   const TINTE = '#2b2a33', LCD = { hell: '#a9bd5a', dunkel: '#1f2b12', matt: '#96aa4c' };
   function misch(hex, z, a) { const n = parseInt(hex.slice(1), 16), m = parseInt(z.slice(1), 16), f = i => Math.round((n >> i & 255) * (1 - a) + (m >> i & 255) * a); return 'rgb(' + f(16) + ',' + f(8) + ',' + f(0) + ')'; }
@@ -3113,7 +3153,8 @@ var qrcode = function() {
         const xy = c => [(c % G + .5) * z, ((c / G | 0) + .5) * z], l = S.leute.get(e.nr), f = l ? farbe(l.farbe, this.theme) : '#fff';
         if (alt === 0 && S.z.t - e.t > 6) continue;
         if (e.a === 'punkt') { const [x, y] = xy(e.c); this._funken(x, y, f, 12, 1); this._text(x, y, '+' + e.w, e.w > 1 ? '#ffe14d' : '#fff', 1.1); }
-        else if (e.a === 'pu') { const [x, y] = xy(e.c); this._funken(x, y, PU_FARBE[e.art], 18, 1.3); this._text(x, y, PU_NAME[e.art], PU_FARBE[e.art], 1); }
+        else if (e.a === 'pu') { const [x, y] = xy(e.c); this._funken(x, y, PU_FARBE[e.art], 18, 1.3); this._text(x, y, PU_NAME[e.art], PU_FARBE[e.art], 1); for (const nr of e.an || []) { const o = S.z.s.find(s => s.nr === nr); if (o && o.k.length) { const [a, b] = xy(o.k[0]); this._funken(a, b, PU_FARBE[e.art], 14, 1.2); this._text(a, b, TREFFER[e.art] || '', PU_FARBE[e.art], 1.05); } } }
+        else if (e.a === 'sprung') { const [x, y] = xy(e.c); this._funken(x, y, PU_FARBE.sprung, 26, 1.8); }
         else if (e.a === 'prall') { const [x, y] = xy(e.c); this._funken(x + R.DX[e.d] * z / 2, y + R.DY[e.d] * z / 2, '#fff', 10, 1.2); }
         else if (e.a === 'leben' && e.c >= 0) { const [x, y] = xy(e.c); this._text(x, y, e.g === 'meteor' ? 'Autsch!' : e.g === 'kopf' ? 'Klonk!' : e.g === 'selbst' ? 'Schmatz!' : 'Rums!', '#ff3b3b', 1.35); if (e.nr === S.ich) this.schuettel = Math.max(this.schuettel, .8); }
         else if (e.a === 'schildweg' && e.c >= 0) { const [x, y] = xy(e.c); this._text(x, y, 'Schild!', PU_FARBE.schild, 1.1); this._funken(x, y, PU_FARBE.schild, 22, 1.6); }
@@ -3171,13 +3212,15 @@ var qrcode = function() {
       }
       /* Punkt */
       if (Z.punkt >= 0) this._punkt(c, ...xy(Z.punkt), z, jetzt, Z.finale);
-      if (Z.pu) { const rest = (Z.pu.bis - T) / R.TPS; if (rest > 3 || Math.sin(jetzt / 70) > -.3) this._extra(c, ...xy(Z.pu.c), z, Z.pu.art, jetzt); }
+      for (const a of Z.aepfel) this._punkt(c, ...xy(a), z, jetzt, Z.finale);
+      for (const m of Z.m) if (m.b && m.te > T) this._bombe(c, ...xy(m.c), z, (m.te - T) / R.TPS, jetzt);
+      for (const e of Z.pu) { const rest = (e.bis - T) / R.TPS; if (rest > 3 || Math.sin(jetzt / 70) > -.3) this._extra(c, ...xy(e.c), z, e.art, jetzt); }
       /* Schlangen */
       const koepfe = [];
       for (const s of Z.s) {
         if (s.tot || !s.k.length) { this.anim.delete(s.nr); continue; } const l = S.leute.get(s.nr); if (!l) continue;
         let a = this.anim.get(s.nr); if (!a) this.anim.set(s.nr, a = { kopf0: s.k[0], letzter: s.k[s.k.length - 1], schwanz: -1, kopf: -1, t: -1e9, dauer: 1, n: s.k.length });
-        if (a.kopf0 !== s.k[0]) { const g = R.GRAD[l.grad].schritt / (s.turbo > T ? 2 : 1) * 1000 / R.TPS, rest = a.t + a.dauer - jetzt; a.dauer = g + (rest > g * .25 ? Math.min(rest, g / 2) : 0); /* früher abgebogen: Schritt gleitet länger */ a.schwanz = s.k.length > a.n ? -1 : a.letzter; a.kopf = a.kopf0; a.t = jetzt; a.kopf0 = s.k[0]; }
+        if (a.kopf0 !== s.k[0]) { const g = R.tempo({ t: T }, { grad: l.grad, turbo: s.turbo, eis: s.eis }) * 1000 / R.TPS, rest = a.t + a.dauer - jetzt; a.dauer = g + (rest > g * .25 ? Math.min(rest, g / 2) : 0); /* früher abgebogen: Schritt gleitet länger */ a.schwanz = s.k.length > a.n ? -1 : a.letzter; a.kopf = a.kopf0; a.t = jetzt; a.kopf0 = s.k[0]; }
         a.letzter = s.k[s.k.length - 1]; a.n = s.k.length;
         const f = th === 'klassisch' ? 1 : Math.min(1, (jetzt - a.t) / a.dauer), teile = this._stuecke(s.k), pts = teile.length > 1 ? this._weg(teile[0], { kopf: a.kopf, schwanz: -1 }, f) : this._weg(s.k, a, f), lahm = s.lahm > T, schutz = !lahm && s.schutz > T;
         const o = { grau: lahm || s.weg, zunge: Math.sin(jetzt / 260 + s.nr * 2) > .72, alpha: s.geist > T ? .42 : schutz && Math.floor(jetzt / 110) % 2 ? .45 : 1 };
@@ -3191,11 +3234,15 @@ var qrcode = function() {
         if (s.schild > T) { c.strokeStyle = PU_FARBE.schild; c.lineWidth = z * .14; c.globalAlpha = .75 + .25 * Math.sin(jetzt / 120); c.beginPath(); c.arc(x, y, z * .98, 0, TAU); c.stroke(); c.globalAlpha = .18; c.fillStyle = PU_FARBE.schild; c.fill(); c.globalAlpha = 1; }
         if (s.magnet > T) { c.strokeStyle = PU_FARBE.magnet; c.lineWidth = z * .1; c.globalAlpha = .7; const q = (jetzt / 500) % 1; for (const r of [2.4 - q * 1.6, 1.6 - q * .8]) { c.beginPath(); c.arc(x, y, z * r, 0, TAU); c.stroke(); } c.globalAlpha = 1; }
         if (s.turbo > T && !this.ruhig && Math.random() < .5) this.teile.push({ x, y, vx: -R.DX[s.d] * z * 5 + (Math.random() - .5) * z * 2, vy: -R.DY[s.d] * z * 5 + (Math.random() - .5) * z * 2, l: .3, m: .3, f: PU_FARBE.turbo, s: z * .2, d: 0 });
+        if (s.doppelt > T) { c.strokeStyle = th === 'klassisch' ? LCD.dunkel : '#ffd21a'; c.lineWidth = z * .12; c.setLineDash([z * .35, z * .25]); c.lineDashOffset = -jetzt / 40; c.beginPath(); c.arc(x, y, z * 1.12, 0, TAU); c.stroke(); c.setLineDash([]); }
+        if (s.eis > T) { for (const [f, b] of th === 'peppig' ? [['#141b33', .3], ['#fff', .13]] : [[th === 'klassisch' ? LCD.dunkel : PU_FARBE.eis, .13]]) for (const i of [-1, 1]) { c.strokeStyle = f; c.lineWidth = z * b; c.beginPath(); for (let a = 0; a < 3; a++) { const w = a * Math.PI / 3 + jetzt / 900; c.moveTo(x + i * z * .95 - Math.cos(w) * z * .32, y - z * .75 - Math.sin(w) * z * .32); c.lineTo(x + i * z * .95 + Math.cos(w) * z * .32, y - z * .75 + Math.sin(w) * z * .32); } c.stroke(); } }
+        if (s.dreh > T) { c.textAlign = 'center'; c.textBaseline = 'middle'; this._schrift(c, '?', x + Math.sin(jetzt / 160) * z * .35, y - z * 1.15, z * 1.2, '#ff7be8'); }
         if (k.lahm) for (let i = 0; i < 3; i++) { const a = jetzt / 260 + i * TAU / 3; this._stern(c, x + Math.cos(a) * z * .8, y - z * .75 + Math.sin(a) * z * .25, z * .24, th === 'klassisch' ? LCD.dunkel : '#ffd91a', th === 'klassisch' ? LCD.dunkel : '#141b33'); }
         c.restore();
       }
       /* fallende Brocken */
-      for (const m of Z.m) { const rest = m.te - T; if (rest <= 0 || rest > 15 || (rest > S.warn * R.TPS)) continue; const [mx, my] = xy(m.c), q = rest / 15; this._brocken(c, mx + q * z * 9, my - q * z * 14, z * (1 + .3 * q), jetzt); }
+      for (const m of Z.m) { const rest = m.te - T; if (m.b || rest <= 0 || rest > 15 || (rest > S.warn * R.TPS)) continue; const [mx, my] = xy(m.c), q = rest / 15; this._brocken(c, mx + q * z * 9, my - q * z * 14, z * (1 + .3 * q), jetzt); }
+      const ichS = Z.s.find(s => s.nr === S.ich); if (ichS && !ichS.tot && ichS.tinte > T) this._tinte(c, z, p, ichS, T, koepfe.find(k => k.s === ichS));
       /* Teilchen, Texte */
       for (const t of this.teile) { t.l -= dt; t.x += t.vx * dt; t.y += t.vy * dt; t.vx *= 1 - 2 * dt; t.vy = t.vy * (1 - 2 * dt) + z * 6 * dt; c.globalAlpha = Math.max(0, t.l / t.m); c.fillStyle = t.f; if (th === 'klassisch') { c.fillStyle = LCD.dunkel; const q = Math.max(2, Math.round(t.s)); c.fillRect(Math.round(t.x / q) * q, Math.round(t.y / q) * q, q, q); } else if (th === 'skizze') { c.strokeStyle = t.f; c.lineWidth = Math.max(1, z * .08); c.beginPath(); c.moveTo(t.x, t.y); c.lineTo(t.x - t.vx * .05, t.y - t.vy * .05); c.stroke(); } else { c.beginPath(); c.arc(t.x, t.y, t.s, 0, TAU); c.fill(); } }
       this.teile = this.teile.filter(t => t.l > 0); c.globalAlpha = 1; c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -3219,13 +3266,34 @@ var qrcode = function() {
       c.fillStyle = 'rgba(255,255,255,.75)'; c.beginPath(); c.ellipse(x - z * .22, y - z * .06, z * .07, z * .13, .4, 0, TAU); c.fill();
     }
     _extra(c, x, y, z, art, jetzt) {
-      const th = this.theme, k = th === 'klassisch', s = z * .62, ink = k ? LCD.dunkel : th === 'skizze' ? TINTE : '#141b33'; y += k ? 0 : Math.sin(jetzt / 240) * z * .08; c.save(); c.lineJoin = 'round';
+      const th = this.theme, k = th === 'klassisch', s = z * .72, ink = k ? LCD.dunkel : th === 'skizze' ? TINTE : '#141b33'; y += k ? 0 : Math.sin(jetzt / 240) * z * .08; c.save(); c.lineJoin = 'round';
       c.fillStyle = k ? LCD.hell : th === 'skizze' ? '#fbf8ee' : PU_FARBE[art]; c.strokeStyle = ink; c.lineWidth = Math.max(1.5, z * .12); c.beginPath(); c.rect(x - s, y - s, s * 2, s * 2); c.fill(); c.stroke();
       c.strokeStyle = c.fillStyle = k ? LCD.dunkel : th === 'skizze' ? misch(PU_FARBE[art], TINTE, .35) : '#fff'; c.lineWidth = z * .15; c.beginPath();
       if (art === 'schild') { c.moveTo(x, y - s * .65); c.lineTo(x + s * .55, y - s * .4); c.quadraticCurveTo(x + s * .55, y + s * .4, x, y + s * .7); c.quadraticCurveTo(x - s * .55, y + s * .4, x - s * .55, y - s * .4); c.closePath(); c.fill(); }
       else if (art === 'turbo') { c.moveTo(x + s * .2, y - s * .75); c.lineTo(x - s * .5, y + s * .15); c.lineTo(x - s * .02, y + s * .15); c.lineTo(x - s * .2, y + s * .75); c.lineTo(x + s * .5, y - s * .15); c.lineTo(x + s * .02, y - s * .15); c.closePath(); c.fill(); }
       else if (art === 'geist') { c.arc(x, y - s * .1, s * .5, Math.PI, 0); c.lineTo(x + s * .5, y + s * .6); c.lineTo(x + s * .25, y + s * .4); c.lineTo(x, y + s * .6); c.lineTo(x - s * .25, y + s * .4); c.lineTo(x - s * .5, y + s * .6); c.closePath(); c.fill(); c.fillStyle = k ? LCD.hell : ink; c.fillRect(x - s * .26, y - s * .2, s * .16, s * .22); c.fillRect(x + s * .1, y - s * .2, s * .16, s * .22); }
-      else { c.lineWidth = s * .34; c.arc(x, y - s * .05, s * .38, 0, Math.PI); c.moveTo(x - s * .38, y - s * .05); c.lineTo(x - s * .38, y - s * .55); c.moveTo(x + s * .38, y - s * .05); c.lineTo(x + s * .38, y - s * .55); c.stroke(); }
+      else if (art === 'magnet') { c.lineWidth = s * .34; c.arc(x, y - s * .05, s * .38, 0, Math.PI); c.moveTo(x - s * .38, y - s * .05); c.lineTo(x - s * .38, y - s * .55); c.moveTo(x + s * .38, y - s * .05); c.lineTo(x + s * .38, y - s * .55); c.stroke(); }
+      else if (art === 'herz') { c.moveTo(x, y + s * .62); c.bezierCurveTo(x - s * 1.05, y - s * .1, x - s * .5, y - s * .85, x, y - s * .28); c.bezierCurveTo(x + s * .5, y - s * .85, x + s * 1.05, y - s * .1, x, y + s * .62); c.fill(); }
+      else if (art === 'doppelt') { c.lineWidth = s * .24; c.lineCap = 'round'; c.moveTo(x - s * .62, y - s * .12); c.lineTo(x - s * .18, y + s * .34); c.moveTo(x - s * .18, y - s * .12); c.lineTo(x - s * .62, y + s * .34); c.moveTo(x + s * .12, y - s * .3); c.quadraticCurveTo(x + s * .4, y - s * .72, x + s * .6, y - s * .3); c.quadraticCurveTo(x + s * .62, y, x + s * .12, y + s * .42); c.lineTo(x + s * .65, y + s * .42); c.stroke(); }
+      else if (art === 'schere') { c.lineWidth = s * .2; c.lineCap = 'round'; c.moveTo(x - s * .4, y - s * .65); c.lineTo(x + s * .22, y + s * .25); c.moveTo(x + s * .4, y - s * .65); c.lineTo(x - s * .22, y + s * .25); c.stroke(); for (const i of [-1, 1]) { c.beginPath(); c.arc(x + i * s * .34, y + s * .42, s * .2, 0, TAU); c.stroke(); } }
+      else if (art === 'sprung') { c.lineWidth = s * .24; c.lineCap = 'round'; for (const i of [-.42, .05, .52]) { c.moveTo(x - s * .45, y + s * (i + .1)); c.lineTo(x, y + s * (i - .28)); c.lineTo(x + s * .45, y + s * (i + .1)); } c.stroke(); }
+      else if (art === 'eis') { c.lineWidth = s * .18; c.lineCap = 'round'; for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + Math.PI / 6, X = Math.cos(a), Y = Math.sin(a); c.moveTo(x, y); c.lineTo(x + X * s * .68, y + Y * s * .68); for (const q of [-.6, .6]) { c.moveTo(x + X * s * .4, y + Y * s * .4); c.lineTo(x + X * s * .4 + Math.cos(a + q) * s * .24, y + Y * s * .4 + Math.sin(a + q) * s * .24); } } c.stroke(); }
+      else if (art === 'dreh') { c.lineWidth = s * .2; for (const i of [-1, 1]) { c.moveTo(x - i * s * .6, y - i * s * .28); c.lineTo(x + i * s * .25, y - i * s * .28); } c.stroke(); for (const i of [-1, 1]) { c.beginPath(); c.moveTo(x + i * s * .7, y - i * s * .28); c.lineTo(x + i * s * .18, y - i * s * .62); c.lineTo(x + i * s * .18, y + i * s * .06); c.closePath(); c.fill(); } }
+      else if (art === 'tinte') { c.moveTo(x, y - s * .72); c.bezierCurveTo(x + s * .2, y - s * .3, x + s * .5, y, x + s * .5, y + s * .22); c.arc(x, y + s * .2, s * .5, 0, Math.PI); c.bezierCurveTo(x - s * .5, y, x - s * .2, y - s * .3, x, y - s * .72); c.fill(); }
+      else if (art === 'dieb') { c.rect(x - s * .72, y - s * .34, s * 1.44, s * .62); c.fill(); c.fillStyle = k ? LCD.hell : ink; for (const i of [-1, 1]) { c.beginPath(); c.arc(x + i * s * .34, y - s * .03, s * .17, 0, TAU); c.fill(); } }
+      else if (art === 'regen') { for (const [a, b] of [[-.36, -.32], [.36, -.32], [0, .32]]) { c.moveTo(x + a * s + s * .28, y + b * s); c.arc(x + a * s, y + b * s, s * .28, 0, TAU); } c.fill(); }
+      else { c.arc(x - s * .06, y + s * .16, s * .46, 0, TAU); c.fill(); c.beginPath(); c.lineWidth = s * .16; c.moveTo(x + s * .22, y - s * .2); c.quadraticCurveTo(x + s * .36, y - s * .62, x + s * .66, y - s * .5); c.stroke(); }
+      c.restore();
+    }
+    _bombe(c, x, y, z, rest, jetzt) {
+      const th = this.theme, k = th === 'klassisch', an = Math.sin(jetzt / (rest < 1 ? 35 : 90)) > 0, g = z * (.72 + (rest < 1 ? .08 * Math.sin(jetzt / 40) : 0)); c.save(); c.fillStyle = k ? LCD.dunkel : an && rest < 1.5 ? '#d8322f' : '#23262e'; c.strokeStyle = k ? LCD.hell : th === 'skizze' ? TINTE : '#141b33'; c.lineWidth = z * .12; c.beginPath(); c.arc(x, y, g, 0, TAU); c.fill(); c.stroke();
+      c.strokeStyle = k ? LCD.dunkel : '#c9a36a'; c.lineWidth = z * .16; c.beginPath(); c.moveTo(x + g * .55, y - g * .7); c.quadraticCurveTo(x + g, y - g * 1.5, x + g * 1.4, y - g * 1.15); c.stroke(); c.fillStyle = k ? LCD.dunkel : an ? '#ffe14d' : '#ff9d00'; c.beginPath(); c.arc(x + g * 1.4, y - g * 1.15, z * (an ? .24 : .16), 0, TAU); c.fill();
+      c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = k ? LCD.hell : '#fff'; c.font = z * (k ? .7 : 1) + 'px ' + SCHRIFT[th] + ',sans-serif'; c.fillText(String(Math.max(1, Math.ceil(rest))), x, y + z * .05); c.restore();
+    }
+    /* Kleckse nur beim Getroffenen; rund um den eigenen Kopf bleibt es frei */
+    _tinte(c, z, p, s, T, kopf) {
+      const th = this.theme; let q = s.tinte * 7919 + 13; const zuf = () => (q = (q * 1103515245 + 12345) % 2147483648) / 2147483648; c.save(); c.globalAlpha = Math.min(1, (s.tinte - T) / 12) * .96; c.fillStyle = th === 'klassisch' ? LCD.dunkel : th === 'skizze' ? '#2a2b45' : '#1a1c38';
+      for (let i = 0; i < 9; i++) { const x = zuf() * p, y = zuf() * p, r = z * (2 + zuf() * 1.6); if (kopf && Math.hypot(x - kopf.x, y - kopf.y) < r + z * 3) { for (let j = 0; j < 8; j++) zuf(); continue; } c.beginPath(); c.arc(x, y, r, 0, TAU); for (let j = 0; j < 8; j++) { const a = j / 8 * TAU, w = r * (.85 + zuf() * .5), g = r * .3; c.moveTo(x + Math.cos(a) * w + g, y + Math.sin(a) * w); c.arc(x + Math.cos(a) * w, y + Math.sin(a) * w, g, 0, TAU); } c.fill(); }
       c.restore();
     }
     _brocken(c, x, y, z, jetzt) {
@@ -3245,7 +3313,8 @@ var qrcode = function() {
   /* Kartenvorschau */
   function vorschau(cv, karte, theme) { const b = new Bild(document.createElement('canvas')); b.setze(theme, karte); b.groesse(192); b._hintergrund(); const d = cv.width = cv.height = 192, c = cv.getContext('2d'); c.drawImage(b.bg, 0, 0, d, d); b.ruhig = true; b._portale(c, d / G, 0); }
 
-  W.HBild = { Bild, FARBEN, MUSTER, HUETE, AUGEN, THEMEN, PU_NAME, PU_FARBE, farbe, portraet, vorschau, SCHRIFT };
+  function extraBild(cv, art) { const g = cv.width, c = cv.getContext('2d'); c.clearRect(0, 0, g, g); Bild.prototype._extra.call({ theme: 'peppig' }, c, g / 2, g / 2, g * .62, art, 0); }
+  W.HBild = { extraBild, Bild, FARBEN, MUSTER, HUETE, AUGEN, THEMEN, PU_NAME, PU_FARBE, farbe, portraet, vorschau, SCHRIFT };
 })(self);
 
 /* src/ton.js */
@@ -3273,6 +3342,7 @@ var qrcode = function() {
   const FX = {
     punkt: t => { ton(660, t, .07); ton(990, t + .06, .1); }, doppelt: t => { ton(660, t, .06); ton(990, t + .05, .06); ton(1320, t + .1, .14); },
     pu: t => [0, 4, 7, 12].forEach((n, i) => ton(hz(72 + n), t + i * .05, .12, { form: 'triangle', laut: .28 })),
+    boese: t => { ton(420, t, .14, { form: 'sawtooth', nach: 180, laut: .2 }); ton(300, t + .1, .2, { form: 'sawtooth', nach: 110, laut: .2 }); }, bombe: t => { for (let i = 0; i < 3; i++) ton(1200, t + i * .09, .04, { laut: .14 }); },
     prall: t => { krach(t, .12, { f: 1400, nach: 200, laut: .4 }); ton(180, t, .14, { nach: 70, laut: .25 }); }, leben: t => { ton(330, t, .12, { nach: 220, laut: .24 }); ton(220, t + .12, .22, { nach: 110, laut: .24 }); },
     tot: t => { for (let i = 0; i < 5; i++) ton(hz(64 - i * 3), t + i * .09, .12, { laut: .22 }); krach(t, .5, { f: 1500, nach: 80, laut: .35 }); }, kopf: t => { ton(120, t, .2, { form: 'triangle', nach: 60, laut: .6 }); ton(900, t, .05, { laut: .15 }); },
     warn: t => { ton(880, t, .08, { laut: .13 }); ton(880, t + .16, .08, { laut: .13 }); }, einschlag: t => { krach(t, .8, { f: 700, nach: 45, laut: .9 }); ton(90, t, .6, { form: 'sine', nach: 28, laut: .8 }); }, welle: t => krach(t, .25, { f: 500, nach: 120, laut: .28 }),
@@ -3677,9 +3747,14 @@ var qrcode = function() {
   'use strict';
   const R = W.HRegeln, MAX = 6, MAX_ZUSCHAUER = 4, VERSION = W.HRML_VERSION || 'dev';
   const BOTNAMEN = ['Zischi', 'Kringel', 'Nudel', 'Schlingel', 'Natterjan', 'Boa', 'Viperia', 'Ringelotte', 'Slalom'];
-  const EINST = { karte: 'durchlauf', dauer: 180, modus: 'punkte', teams: false, chaos: false, powerups: true, finale: true, rache: true, turnier: 0, bots: 0, botgrad: 'mittel' };
+  const EINST = { karte: 'durchlauf', dauer: 180, modus: 'punkte', teams: false, chaos: false, extras: R.PU_STANDARD, haeufig: 'normal', menge: 2, wirkung: 'normal', aufholen: true, finale: true, rache: true, turnier: 0, bots: 0, botgrad: 'mittel' };
   const TURNIERPUNKTE = [5, 3, 2, 1, 0, 0], INFO_MS = 6000;
   const klemm = (x, a, b, s) => { x = +x; return isFinite(x) ? Math.min(b, Math.max(a, x)) : s; };
+  /* prüft die Einstellungen der Extras; alte Speicherstände kannten nur an/aus */
+  function extrasOk(e) {
+    e.extras = Array.isArray(e.extras) ? R.PU.filter(a => e.extras.includes(a)) : R.PU_STANDARD.slice(); if (e.powerups === false) e.extras = []; delete e.powerups;
+    if (!R.HAEUFIG[e.haeufig]) e.haeufig = 'normal'; if (!R.WIRKUNG[e.wirkung]) e.wirkung = 'normal'; e.menge = Math.round(klemm(e.menge, 1, 5, 2)); e.aufholen = e.aufholen !== false; return e;
+  }
   const minuten = x => Math.round(klemm(x, 60, 600, 180) / 60) * 60;       // Rundenzeit nur in ganzen Minuten
   const F = () => W.HBild.FARBEN.map(f => f.id);
   const jetzt = () => performance.now();
@@ -3688,7 +3763,7 @@ var qrcode = function() {
     constructor(o) {
       this.h = {}; this.netz = o.netz || null; this.id = o.id; this.Z = null; this.rest = 0; this.letzte = jetzt(); this.pauseBis = 0; this.zu = false; this.trennung = new Map(); this.spruchZeit = {};
       if (o.sicherung) this._uebernehmen(o.sicherung, o.gen);
-      else { this.L = { code: o.code || '', gen: 1, host: o.id, phase: 'lobby', spieler: [], einst: Object.assign({}, EINST, o.einst || {}, { dauer: minuten((o.einst || EINST).dauer) }), cfg: null, teil: {}, erg: null, tur: null, pause: '', zuschauer: [] }; this._neuerSpieler(o.id, o.ich, true); this._bots(); }
+      else { this.L = { code: o.code || '', gen: 1, host: o.id, phase: 'lobby', spieler: [], einst: Object.assign({}, EINST, o.einst || {}, extrasOk(Object.assign({}, EINST, o.einst)), { dauer: minuten((o.einst || EINST).dauer) }), cfg: null, teil: {}, erg: null, tur: null, pause: '', zuschauer: [] }; this._neuerSpieler(o.id, o.ich, true); this._bots(); }
       if (this.netz) this._netz();
       this.uhr = setInterval(() => this._lauf(), 12); this.uhr2 = setInterval(() => this._sekunde(), 1000);
     }
@@ -3726,7 +3801,8 @@ var qrcode = function() {
     ichAendern(i) { this._aendern(this.ich, i); this.senden(); }
     einstellen(i) {
       const e = this.L.einst; if ('karte' in i && (R.KARTEN[i.karte] || i.karte === 'zufall')) e.karte = i.karte; if ('dauer' in i) e.dauer = minuten(i.dauer); if (i.modus === 'punkte' || i.modus === 'ueberleben') e.modus = i.modus;
-      for (const k of ['teams', 'chaos', 'powerups', 'finale', 'rache']) if (k in i) e[k] = !!i[k]; if ('turnier' in i) { e.turnier = [0, 3, 5].includes(+i.turnier) ? +i.turnier : 0; this.L.tur = null; } if ('bots' in i) e.bots = i.bots; if (R.GRAD[i.botgrad]) e.botgrad = i.botgrad;
+      for (const k of ['extras', 'haeufig', 'menge', 'wirkung', 'aufholen']) if (k in i) e[k] = i[k]; extrasOk(e);
+      for (const k of ['teams', 'chaos', 'finale', 'rache']) if (k in i) e[k] = !!i[k]; if ('turnier' in i) { e.turnier = [0, 3, 5].includes(+i.turnier) ? +i.turnier : 0; this.L.tur = null; } if ('bots' in i) e.bots = i.bots; if (R.GRAD[i.botgrad]) e.botgrad = i.botgrad;
       this._bots(); this.senden();
     }
     rauswerfen(nr) { const p = this.L.spieler.find(p => p.nr === nr); if (!p || p.id === this.id) return; if (p.bot) return this.einstellen({ bots: this.L.spieler.filter(q => q.bot).length - 1 }); if (this.netz) { this.gesperrt = (this.gesperrt || new Set()).add(p.id); this.netz.rauswurf(p.id); } this._entfernen(p); }
@@ -3771,7 +3847,7 @@ var qrcode = function() {
       L.spieler = L.spieler.filter(p => p.da); this._bots(); const m = this.menschen(), e = L.einst, karten = Object.keys(R.KARTEN);
       if (e.turnier) { if (!L.tur || L.tur.runde >= L.tur.von) L.tur = { von: e.turnier, runde: 0, p: {} }; L.tur.runde++; } else L.tur = null;
       const andere = karten.filter(k => !L.cfg || k !== L.cfg.karte), karte = e.karte === 'zufall' ? andere[Math.floor(Math.random() * andere.length)] : L.tur ? karten[(karten.indexOf(e.karte) + L.tur.runde - 1) % karten.length] : e.karte;
-      L.cfg = { karte, dauer: e.dauer, modus: e.modus, teams: e.teams, chaos: e.chaos, powerups: e.powerups, finale: e.finale, rache: e.rache, meteor: R.schnitt(m.map(p => p.meteor)), lade: R.schnitt(m.map(p => p.lade)), vorlauf: 3 };
+      L.cfg = { karte, dauer: e.dauer, modus: e.modus, teams: e.teams, chaos: e.chaos, extras: e.extras.slice(), haeufig: e.haeufig, menge: e.menge, wirkung: e.wirkung, aufholen: e.aufholen, finale: e.finale, rache: e.rache, meteor: R.schnitt(m.map(p => p.meteor)), lade: R.schnitt(m.map(p => p.lade)), vorlauf: 3 };
       L.teil = {}; for (const p of L.spieler) L.teil[p.nr] = { name: p.name, farbe: p.farbe, muster: p.muster, hut: p.hut, augen: p.augen, grad: p.grad, team: p.team, bot: p.bot, nr: p.nr };
       L.erg = null; L.rid = Math.random().toString(36).slice(2, 12); L.phase = 'info'; this.infoBis = jetzt() + INFO_MS; L.info = INFO_MS; this.senden(); return true;
     }
@@ -3812,7 +3888,7 @@ var qrcode = function() {
     abgeben() { if (this.netz) this.netz.sofortAus(); this._aus(); }
     _aus() { this.zu = true; clearInterval(this.uhr); clearInterval(this.uhr2); }
   }
-  W.HLeitung = { Spielleiter, minuten, EINST, MAX, VERSION, INFO_MS };
+  W.HLeitung = { Spielleiter, minuten, extrasOk, EINST, MAX, VERSION, INFO_MS };
 })(self);
 
 /* src/app.js */
@@ -3835,7 +3911,7 @@ var qrcode = function() {
   const KEY = 'hrml.v1'; let P;
   const STANDARD = { name: '', farbe: '', muster: 'glatt', hut: 'keiner', augen: 'normal', grad: 'einfach', meteor: 30, lade: 30, theme: 'peppig', ton: true, musik: true, kreuz: 'rechts', eigen: '', einst: EINST, uebung: { grad: 'einfach', bots: 3 } };
   try { P = Object.assign({}, STANDARD, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { P = Object.assign({}, STANDARD); }
-  if (!P.farbe) P.farbe = B.FARBEN[Math.floor(Math.random() * 8)].id; if (!B.THEMEN[P.theme]) P.theme = 'peppig'; P.einst = Object.assign({}, EINST, P.einst); P.einst.dauer = HLeitung.minuten(P.einst.dauer); P.uebung = Object.assign({}, STANDARD.uebung, P.uebung);
+  if (!P.farbe) P.farbe = B.FARBEN[Math.floor(Math.random() * 8)].id; if (!B.THEMEN[P.theme]) P.theme = 'peppig'; P.einst = Object.assign({}, EINST, P.einst); P.einst.dauer = HLeitung.minuten(P.einst.dauer); HLeitung.extrasOk(P.einst); P.uebung = Object.assign({}, STANDARD.uebung, P.uebung);
   N.opt.eigen = N.eigenOk(P.eigen) ? P.eigen : ''; let Best; try { Best = BL.pruefen(JSON.parse(localStorage.getItem('hrml.best.v1') || 'null')); } catch (e) { Best = BL.leer(); }
   const bestMerken = () => { try { localStorage.setItem('hrml.best.v1', JSON.stringify(Best)); } catch (e) { } };
   const merken = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { } };
@@ -3892,7 +3968,7 @@ var qrcode = function() {
     const cv = $('#kulisse'); if (!an) { if (ku) { cancelAnimationFrame(ku.r); ku = null; } return; } if (ku) return;
     const b = new B.Bild(cv), neu = () => { const z = o => { const k = Object.keys(o); return k[Math.floor(Math.random() * k.length)]; }; ku.karte = z(R.KARTEN); const f = B.FARBEN.map(f => f.id).sort(() => Math.random() - .5); ku.leute = new Map([0, 1, 2, 3, 4].map(i => [i, { name: '', farbe: f[i], muster: z(B.MUSTER), hut: z(B.HUETE), augen: z(B.AUGEN), grad: 'mittel' }])); ku.Z = R.neu({ karte: ku.karte, dauer: 90, meteor: 9, lade: 30, vorlauf: 0 }, [0, 1, 2, 3, 4].map(nr => ({ nr, grad: 'mittel', bot: true }))); b.leeren(); };
     ku = { r: 0 }; neu(); let alt = 0, rest = 0, still = b.ruhig;
-    const lauf = j => { if (!ku) return; ku.r = requestAnimationFrame(lauf); if (j - alt < 30 || document.hidden) return; const dt = Math.min(.1, (j - alt) / 1000); alt = j; b.groesse(Math.min(1100, Math.max(innerWidth, innerHeight))); b.setze(P.theme, ku.karte); if (!still || !ku.eins) { ku.eins = 1; rest += dt * R.TPS; while (rest >= 1) { rest--; R.takt(ku.Z); } if (ku.Z.phase === 'ende') neu(); b.zeichne({ z: { t: ku.Z.t, punkt: ku.Z.punkt, pu: ku.Z.pu, m: ku.Z.m, s: ku.Z.s, ev: ku.Z.ev, finale: false }, leute: ku.leute, ich: -1, warn: 3, takt: ku.Z.t + rest, namen: 0 }, j, dt); } };
+    const lauf = j => { if (!ku) return; ku.r = requestAnimationFrame(lauf); if (j - alt < 30 || document.hidden) return; const dt = Math.min(.1, (j - alt) / 1000); alt = j; b.groesse(Math.min(1100, Math.max(innerWidth, innerHeight))); b.setze(P.theme, ku.karte); if (!still || !ku.eins) { ku.eins = 1; rest += dt * R.TPS; while (rest >= 1) { rest--; R.takt(ku.Z); } if (ku.Z.phase === 'ende') neu(); b.zeichne({ z: { t: ku.Z.t, punkt: ku.Z.punkt, pu: ku.Z.pu, aepfel: ku.Z.aepfel, m: ku.Z.m, s: ku.Z.s, ev: ku.Z.ev, finale: false }, leute: ku.leute, ich: -1, warn: 3, takt: ku.Z.t + rest, namen: 0 }, j, dt); } };
     ku.r = requestAnimationFrame(lauf);
   }
 
@@ -3923,9 +3999,27 @@ var qrcode = function() {
     const w = (t, o, k) => abschnitt(t, wahl(Object.entries(o), P[k], x => setz(k, x), { klein: 1, name: t }));
     zeige('aussehen', kopf('Meine Schlange', zurueck), vor, abschnitt('Name', nam), abschnitt('Farbe', farben), w('Muster', B.MUSTER, 'muster'), w('Kopfbedeckung', B.HUETE, 'hut'), w('Augen', B.AUGEN, 'augen')); male();
   }
+  /* ---------- Extras ---------- */
+  const EX = {
+    schild: 'Fängt einen Treffer ab', turbo: 'Kurz viel schneller', geist: 'Durch andere Schlangen gleiten, nicht durch Wände', magnet: 'Zieht Äpfel und Extras aus der Nähe an', herz: 'Ein Leben zurück, höchstens bis zum Startwert', doppelt: 'Äpfel zählen doppelt', schere: 'Halbiert deine Länge, Punkte bleiben', sprung: 'Setzt dich an eine freie, sichere Stelle',
+    eis: 'Alle anderen werden langsamer', dreh: 'Beim Führenden wirken die Pfeile umgekehrt', tinte: 'Kleckse verdecken den anderen die Sicht', dieb: 'Klaut dem Führenden einen Punkt', regen: 'Kurz liegen vier Äpfel mehr da', bombe: 'Bleibt hinter dir liegen, explodiert nach 3 Sekunden'
+  }, EX_GRUPPEN = [['Für dich selbst', ['schild', 'turbo', 'geist', 'magnet', 'herz', 'doppelt', 'schere', 'sprung']], ['Gegen die anderen', ['eis', 'dreh', 'tinte', 'dieb']], ['Für das ganze Feld', ['regen', 'bombe']]];
+  const HAEUFIG = { selten: 'Selten', normal: 'Normal', oft: 'Oft', dauer: 'Dauerregen' };
+  const extrasText = e => { const n = e.extras.length, aus = R.PU.filter(a => !e.extras.includes(a)), namen = l => l.map(a => B.PU_NAME[a]).join(', '); return !n ? 'aus' : (!aus.length ? 'alle ' + n : n <= 4 ? 'nur ' + namen(e.extras) : aus.length <= 4 ? 'alle außer ' + namen(aus) : n + ' von ' + R.PU.length) + ' · ' + HAEUFIG[e.haeufig].toLowerCase(); };
+  /* Knopf mit Kurzfassung, öffnet die ganze Auswahl. e = Einstellungen, s = speichern */
+  function extrasKnopf(e, s) {
+    const t = h('small'), k = h('button.knopf.voll.exknopf', { onclick: () => extrasDialog(e, s, neu) }, h('b', null, 'Extras einstellen'), t), neu = () => { t.textContent = extrasText(e); }; neu(); return k;
+  }
+  function extrasDialog(e, s, danach) {
+    const teile = {}, setz = i => { Object.assign(e, i); s(i); danach(); zeig(); }, schnell = wahl([['alle', 'Alle'], ['standard', 'Empfohlen'], ['nett', 'Nur nette'], ['keine', 'Keine']], '', x => setz({ extras: ({ alle: R.PU, standard: R.PU_STANDARD, nett: R.PU_NETT, keine: [] })[x].slice() }), { klein: 1, name: 'Schnellwahl' });
+    const zeig = () => { for (const a of R.PU) teile[a].setz(e.extras.includes(a)); const g = l => l.length === e.extras.length && l.every(a => e.extras.includes(a)); schnell.setz(g(R.PU) ? 'alle' : g(R.PU_STANDARD) ? 'standard' : g(R.PU_NETT) ? 'nett' : g([]) ? 'keine' : ''); };
+    const reihe = a => { const c = h('canvas', { width: '72', height: '72' }); B.extraBild(c, a); const b = teile[a] = schalter(B.PU_NAME[a], EX[a], e.extras.includes(a), x => setz({ extras: R.PU.filter(y => y === a ? x : e.extras.includes(y)) })); b.prepend(c); return b; };
+    dialogE.replaceChildren(h('div.kasten.extras', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Extras einstellen' }, h('h2', null, 'Extras'), schnell, h('h3', null, 'Wie oft'), wahl(Object.entries(HAEUFIG), e.haeufig, x => setz({ haeufig: x }), { klein: 1, name: 'Häufigkeit' }), regler('Gleichzeitig auf dem Feld', 1, 5, 1, e.menge, String, (x, f) => f && setz({ menge: x })), h('h3', null, 'Wirkdauer'), wahl([['kurz', 'Kurz'], ['normal', 'Normal'], ['lang', 'Lang']], e.wirkung, x => setz({ wirkung: x }), { klein: 1, name: 'Wirkdauer' }), schalter('Aufholhilfe', 'Extras tauchen öfter in der Nähe von dem auf, der hinten liegt', e.aufholen, x => setz({ aufholen: x })), EX_GRUPPEN.map(([t, l]) => [h('h3', null, t), l.map(reihe)]).flat(2), h('div.exfuss', null, h('button.knopf.haupt.voll', { onclick: dialogZu }, 'Fertig')))); zeig(); dialogE.hidden = false; dialogE.scrollTop = 0;
+  }
+  const extrasEigen = () => extrasKnopf(P.einst, i => { merken(); if (S.SL && !S.uebung) S.SL.einstellen(i); });
   /* ---------- Einstellungen ---------- */
   function einstellungen(zurueck) {
-    zeige('einstellungen', kopf('Einstellungen', zurueck), abschnitt('Runden, die du eröffnest', dauerRegler(P.einst.dauer, x => { P.einst.dauer = x; merken(); if (S.SL && !S.uebung) S.SL.einstellen({ dauer: x }); }), h('p.hinweis', null, 'Gilt auch beim Üben. In der Lobby kannst du sie für jede Runde ändern.')), abschnitt('Grafik auf diesem Gerät', wahl(Object.entries(B.THEMEN), P.theme, x => { P.theme = x; merken(); }, { name: 'Grafik' }), h('p.hinweis', null, 'Jeder kann seine eigene Grafik wählen, das Spiel ist dasselbe.')), abschnitt('Ton', schalter('Geräusche', '', P.ton, x => { P.ton = x; merken(); T.setze(P.ton, P.musik); }), schalter('Musik', '', P.musik, x => { P.musik = x; merken(); T.setze(P.ton, P.musik); })), abschnitt('Steuerung', wahl([['links', 'Kreuz links', 'Meteorit rechts'], ['rechts', 'Kreuz rechts', 'Meteorit links']], P.kreuz, x => { P.kreuz = x; merken(); }, { name: 'Steuerkreuz' })), eigenTeil());
+    zeige('einstellungen', kopf('Einstellungen', zurueck), abschnitt('Runden, die du eröffnest', dauerRegler(P.einst.dauer, x => { P.einst.dauer = x; merken(); if (S.SL && !S.uebung) S.SL.einstellen({ dauer: x }); }), extrasEigen(), h('p.hinweis', null, 'Gilt auch beim Üben. In der Lobby kannst du beides für jede Runde ändern.')), abschnitt('Grafik auf diesem Gerät', wahl(Object.entries(B.THEMEN), P.theme, x => { P.theme = x; merken(); }, { name: 'Grafik' }), h('p.hinweis', null, 'Jeder kann seine eigene Grafik wählen, das Spiel ist dasselbe.')), abschnitt('Ton', schalter('Geräusche', '', P.ton, x => { P.ton = x; merken(); T.setze(P.ton, P.musik); }), schalter('Musik', '', P.musik, x => { P.musik = x; merken(); T.setze(P.ton, P.musik); })), abschnitt('Steuerung', wahl([['links', 'Kreuz links', 'Meteorit rechts'], ['rechts', 'Kreuz rechts', 'Meteorit links']], P.kreuz, x => { P.kreuz = x; merken(); }, { name: 'Steuerkreuz' })), eigenTeil());
   }
   function eigenTeil() {
     const i = h('input.eingabe', { type: 'text', maxlength: '110', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', inputmode: 'url', placeholder: 'name.beispiel.ts.net:10000', 'aria-label': 'Adresse des eigenen Vermittlers' }), er = h('p.feldfehler', { 'aria-live': 'polite' }); i.value = P.eigen;
@@ -3943,12 +4037,12 @@ var qrcode = function() {
   /* ---------- Regeln ---------- */
   function hilfe() {
     const z = (t, d) => h('div.regel', null, h('b', null, t), h('p', null, d));
-    zeige('hilfe', kopf('So geht’s', menue), abschnitt('Ziel', z('Punkte sammeln', 'Es gibt immer nur einen Apfel. Jeder Apfel bringt einen Punkt und macht dich länger. Wer am Ende die meisten Punkte hat, gewinnt.')), abschnitt('Leben verlieren', z('Wand oder eigener Körper', 'Ein Leben weg, du wirst zur Seite abgelenkt.'), z('Fremder Körper', 'Ein Leben weg und 3 Sekunden gelähmt.'), z('Kopf an Kopf', 'Beide verlieren ein Leben und sind 5 Sekunden gelähmt.'), z('Danach', 'Du blinkst kurz und bist geschützt.'), z('Keine Leben mehr', 'Nach 30 Sekunden bist du wieder dabei, mit allen Leben und deinen Punkten. Nur bei „Letzter Überlebender“ bleibst du draußen.')), abschnitt('Karten', z('Portale', 'Hinein in ein Portal, heraus beim Partner in derselben Farbe. Die Richtung bleibt.'), z('Offener Rand', 'Bei Durchlauf und Inseln kommst du auf der anderen Seite wieder herein.')), abschnitt('Zuschauen', z('Tablet oder Fernseher', 'Hauptmenü, Zuschauen, Code eingeben. Das Gerät zeigt das Spiel groß und belegt keinen Spielerplatz.')), abschnitt('Meteoriten', z('Warnung', 'Rote Felder zeigen, wo es einschlägt. Einfach 3 Sekunden vorher, Mittel 2, Schwer 1.'), z('Einschlag', 'Eine Welle läuft in vier Stufen nach außen. Am Kopf kostet sie ein Leben, am Körper fällt alles hinter der Stelle ab.'), z('Eigener Meteorit', 'Ist die Taste voll, tippe sie an und dann innerhalb von 3 Sekunden auf das Ziel. Ohne Ziel schlägt er irgendwo ein. Er trifft auch dich.')), abschnitt('Schwierigkeit', h('table', null, h('tr', null, h('th'), h('th', null, 'Leben'), h('th', null, 'Tempo'), h('th', null, 'Warnung')), Object.values(R.GRAD).map(g => h('tr', null, h('th', null, g.name), h('td', null, g.leben), h('td', null, { 6: 'langsam', 4: 'mittel', 3: 'schnell' }[g.schritt]), h('td', null, g.warn + ' s'))))), abschnitt('Extras', z('Schild', 'Fängt einen Treffer ab.'), z('Turbo', 'Fünf Sekunden doppelt so schnell.'), z('Geist', 'Du gleitest durch andere Schlangen, nicht durch Wände.'), z('Magnet', 'Der Apfel springt dir aus der Nähe ins Maul.')), h('p.hinweis', null, 'Steuerung: Pfeil antippen, die Schlange biegt sofort ab. Umdrehen auf der Stelle geht nicht. Ob das Kreuz links oder rechts liegt, wählst du in den Einstellungen. Am Rechner Pfeiltasten und Leertaste.'));
+    zeige('hilfe', kopf('So geht’s', menue), abschnitt('Ziel', z('Punkte sammeln', 'Es gibt immer nur einen Apfel. Jeder Apfel bringt einen Punkt und macht dich länger. Wer am Ende die meisten Punkte hat, gewinnt.')), abschnitt('Leben verlieren', z('Wand oder eigener Körper', 'Ein Leben weg, du wirst zur Seite abgelenkt.'), z('Fremder Körper', 'Ein Leben weg und 3 Sekunden gelähmt.'), z('Kopf an Kopf', 'Beide verlieren ein Leben und sind 5 Sekunden gelähmt.'), z('Danach', 'Du blinkst kurz und bist geschützt.'), z('Keine Leben mehr', 'Nach 30 Sekunden bist du wieder dabei, mit allen Leben und deinen Punkten. Nur bei „Letzter Überlebender“ bleibst du draußen.')), abschnitt('Karten', z('Portale', 'Hinein in ein Portal, heraus beim Partner in derselben Farbe. Die Richtung bleibt.'), z('Offener Rand', 'Bei Durchlauf und Inseln kommst du auf der anderen Seite wieder herein.')), abschnitt('Zuschauen', z('Tablet oder Fernseher', 'Hauptmenü, Zuschauen, Code eingeben. Das Gerät zeigt das Spiel groß und belegt keinen Spielerplatz.')), abschnitt('Meteoriten', z('Warnung', 'Rote Felder zeigen, wo es einschlägt. Einfach 3 Sekunden vorher, Mittel 2, Schwer 1.'), z('Einschlag', 'Eine Welle läuft in vier Stufen nach außen. Am Kopf kostet sie ein Leben, am Körper fällt alles hinter der Stelle ab.'), z('Eigener Meteorit', 'Ist die Taste voll, tippe sie an und dann innerhalb von 3 Sekunden auf das Ziel. Ohne Ziel schlägt er irgendwo ein. Er trifft auch dich.')), abschnitt('Schwierigkeit', h('table', null, h('tr', null, h('th'), h('th', null, 'Leben'), h('th', null, 'Tempo'), h('th', null, 'Warnung')), Object.values(R.GRAD).map(g => h('tr', null, h('th', null, g.name), h('td', null, g.leben), h('td', null, { 6: 'langsam', 4: 'mittel', 3: 'schnell' }[g.schritt]), h('td', null, g.warn + ' s'))))), abschnitt('Extras', h('p.hinweis', null, 'Einfach einsammeln, sie wirken sofort. Der Gastgeber legt fest, welche auftauchen.'), R.PU.map(a => { const c = h('canvas', { width: '72', height: '72' }), r = z(B.PU_NAME[a], EX[a] + '.'); B.extraBild(c, a); r.classList.add('mitbild'); r.prepend(c); return r; })), h('p.hinweis', null, 'Steuerung: Pfeil antippen, die Schlange biegt sofort ab. Umdrehen auf der Stelle geht nicht. Ob das Kreuz links oder rechts liegt, wählst du in den Einstellungen. Am Rechner Pfeiltasten und Leertaste.'));
   }
 
   /* ---------- Üben ---------- */
   function uebungSeite() {
-    verlassen(); const u = P.uebung; zeige('ueben', kopf('Üben', menue), abschnitt('Dein Grad', gradWahl(u.grad, x => { u.grad = x; merken(); })), abschnitt('Gegner', regler('Computer-Schlangen', 0, 5, 1, u.bots, x => x ? String(x) : 'Keine', x => { u.bots = x; merken(); }), wahl(Object.entries(R.GRAD).map(([k, g]) => [k, g.name]), P.einst.botgrad, x => { P.einst.botgrad = x; merken(); }, { klein: 1, name: 'Stärke der Gegner' })), abschnitt('Karte', kartenWahl(P.einst.karte, x => { P.einst.karte = x; merken(); })), abschnitt('Zeit', dauerRegler(P.einst.dauer, x => { P.einst.dauer = x; merken(); })), h('div.fuss', null, h('button.knopf.haupt.voll', { onclick: () => uebungStart() }, 'Loslegen')));
+    verlassen(); const u = P.uebung; zeige('ueben', kopf('Üben', menue), abschnitt('Dein Grad', gradWahl(u.grad, x => { u.grad = x; merken(); })), abschnitt('Gegner', regler('Computer-Schlangen', 0, 5, 1, u.bots, x => x ? String(x) : 'Keine', x => { u.bots = x; merken(); }), wahl(Object.entries(R.GRAD).map(([k, g]) => [k, g.name]), P.einst.botgrad, x => { P.einst.botgrad = x; merken(); }, { klein: 1, name: 'Stärke der Gegner' })), abschnitt('Karte', kartenWahl(P.einst.karte, x => { P.einst.karte = x; merken(); })), abschnitt('Zeit', dauerRegler(P.einst.dauer, x => { P.einst.dauer = x; merken(); })), abschnitt('Extras', extrasEigen()), h('div.fuss', null, h('button.knopf.haupt.voll', { onclick: () => uebungStart() }, 'Loslegen')));
   }
   function uebungStart() { const u = P.uebung; T.wecken(); S.uebung = true; S.rolle = 'gast'; const e = Object.assign({}, P.einst, { bots: u.bots, modus: 'punkte', teams: false, turnier: 0 }); S.SL = new Spielleiter({ id: MEINID, ich: Object.assign(ichInfo(), { grad: u.grad }), einst: e }); hoere(S.SL); S.SL.starten(); S.SL.infoWeiter(); }
   const gradWahl = (w, f) => wahl(Object.entries(R.GRAD).map(([k, g]) => [k, g.name, g.leben + ' Leben\n' + { 6: 'langsam', 4: 'mittelschnell', 3: 'schnell' }[g.schritt] + '\n' + g.warn + ' s Warnung']), w, f, { name: 'Schwierigkeit' });
@@ -4061,9 +4155,9 @@ var qrcode = function() {
   }
   function rundeWahl(L) {
     const e = L.einst, s = i => { Object.assign(P.einst, i); merken(); S.SL.einstellen(i); }; let tw = 0; const zt = dauerRegler(e.dauer, (x, f) => { clearTimeout(tw); tw = setTimeout(() => s({ dauer: x }), f ? 0 : 150); }), fin = schalter('Finale', 'In den letzten 30 Sekunden zählen Punkte doppelt', e.finale, x => s({ finale: x })); const sicht = m => { zt.hidden = fin.hidden = m !== 'punkte'; }; sicht(e.modus);
-    return h('div.stapel', null, h('h3', null, 'Karte'), kartenWahl(e.karte, x => s({ karte: x })), h('h3', null, 'Modus'), wahl([['punkte', 'Punktejagd', 'Meiste Punkte nach Ablauf der Zeit'], ['ueberleben', 'Letzter Überlebender', 'Ohne Zeitlimit. Wer raus ist, bleibt raus']], e.modus, x => { sicht(x); s({ modus: x }); }, { name: 'Modus' }), zt, h('h3', null, 'Turnier'), wahl([[0, 'Aus'], [3, '3 Runden'], [5, '5 Runden']], e.turnier, x => s({ turnier: +x }), { klein: 1, name: 'Turnier' }), h('h3', null, 'Computer-Gegner'), LB.botr = regler('Anzahl', 0, 5, 1, e.bots, x => x ? String(x) : 'Keine', (x, f) => f && s({ bots: x })), wahl(Object.entries(R.GRAD).map(([k, g]) => [k, g.name]), e.botgrad, x => s({ botgrad: x }), { klein: 1, name: 'Stärke' }), h('h3', null, 'Optionen'), schalter('Teams', 'Rot gegen Blau, Punkte zählen zusammen', e.teams, x => s({ teams: x })), schalter('Extras', 'Schild, Turbo, Geist und Magnet tauchen auf', e.powerups, x => s({ powerups: x })), schalter('Meteoriten-Chaos', 'Einschläge werden immer häufiger', e.chaos, x => s({ chaos: x })), fin, schalter('Rache', 'Wer keine Leben hat, darf weiter Meteoriten abfeuern', e.rache, x => s({ rache: x })));
+    return h('div.stapel', null, h('h3', null, 'Karte'), kartenWahl(e.karte, x => s({ karte: x })), h('h3', null, 'Modus'), wahl([['punkte', 'Punktejagd', 'Meiste Punkte nach Ablauf der Zeit'], ['ueberleben', 'Letzter Überlebender', 'Ohne Zeitlimit. Wer raus ist, bleibt raus']], e.modus, x => { sicht(x); s({ modus: x }); }, { name: 'Modus' }), zt, h('h3', null, 'Turnier'), wahl([[0, 'Aus'], [3, '3 Runden'], [5, '5 Runden']], e.turnier, x => s({ turnier: +x }), { klein: 1, name: 'Turnier' }), h('h3', null, 'Computer-Gegner'), LB.botr = regler('Anzahl', 0, 5, 1, e.bots, x => x ? String(x) : 'Keine', (x, f) => f && s({ bots: x })), wahl(Object.entries(R.GRAD).map(([k, g]) => [k, g.name]), e.botgrad, x => s({ botgrad: x }), { klein: 1, name: 'Stärke' }), h('h3', null, 'Extras'), extrasKnopf(e, s), h('h3', null, 'Optionen'), schalter('Teams', 'Rot gegen Blau, Punkte zählen zusammen', e.teams, x => s({ teams: x })), schalter('Meteoriten-Chaos', 'Einschläge werden immer häufiger', e.chaos, x => s({ chaos: x })), fin, schalter('Rache', 'Wer keine Leben hat, darf weiter Meteoriten abfeuern', e.rache, x => s({ rache: x })));
   }
-  const rundeInfo = (L, c) => { const m = L.spieler.filter(p => !p.bot && p.da), e = c || L.einst; return [['Karte', R.KARTEN[e.karte] || 'Zufall'], ['Modus', e.modus === 'punkte' ? 'Punktejagd' : 'Letzter Überlebender'], ['Rundenzeit', e.modus === 'punkte' ? zeit(e.dauer) + ' min' : 'Ohne Limit'], ['Ohne Leben', e.modus === 'punkte' ? '30 s Pause, dann neu' : 'ausgeschieden'], ['Meteoriten', 'etwa alle ' + (c ? c.meteor : R.schnitt(m.map(p => p.meteor))) + ' s' + (e.chaos ? ', immer häufiger' : '')], ['Eigener Meteorit', 'lädt ' + (c ? c.lade : R.schnitt(m.map(p => p.lade))) + ' s'], ['Extras', e.powerups ? 'an' : 'aus'], ['Teams', e.teams ? 'Rot gegen Blau' : 'aus'], e.modus === 'punkte' ? ['Finale', e.finale && e.dauer > 45 ? 'letzte 30 s doppelt' : 'aus'] : null, ['Rache', e.rache ? 'an' : 'aus'], L.einst.turnier ? ['Turnier', L.tur && L.phase === 'info' ? 'Runde ' + L.tur.runde + ' von ' + L.tur.von : L.einst.turnier + ' Runden'] : null].filter(Boolean); };
+  const rundeInfo = (L, c) => { const m = L.spieler.filter(p => !p.bot && p.da), e = c || L.einst; return [['Karte', R.KARTEN[e.karte] || 'Zufall'], ['Modus', e.modus === 'punkte' ? 'Punktejagd' : 'Letzter Überlebender'], ['Rundenzeit', e.modus === 'punkte' ? zeit(e.dauer) + ' min' : 'Ohne Limit'], ['Ohne Leben', e.modus === 'punkte' ? '30 s Pause, dann neu' : 'ausgeschieden'], ['Meteoriten', 'etwa alle ' + (c ? c.meteor : R.schnitt(m.map(p => p.meteor))) + ' s' + (e.chaos ? ', immer häufiger' : '')], ['Eigener Meteorit', 'lädt ' + (c ? c.lade : R.schnitt(m.map(p => p.lade))) + ' s'], ['Extras', extrasText(e)], ['Teams', e.teams ? 'Rot gegen Blau' : 'aus'], e.modus === 'punkte' ? ['Finale', e.finale && e.dauer > 45 ? 'letzte 30 s doppelt' : 'aus'] : null, ['Rache', e.rache ? 'an' : 'aus'], L.einst.turnier ? ['Turnier', L.tur && L.phase === 'info' ? 'Runde ' + L.tur.runde + ' von ' + L.tur.von : L.einst.turnier + ' Runden'] : null].filter(Boolean); };
   const WEG = { gast: 'Gastgeber', wlan: 'WLAN', netz: 'Internet', umweg: 'Internet-Umweg', offen: 'verbunden', bot: 'Computer' };
   const gradMarke = g => h('span.grad.' + g, null, R.GRAD[g].name);
   function lobbyNeu() {
@@ -4111,7 +4205,7 @@ var qrcode = function() {
   }
   const taktJetzt = j => S.z ? Math.min(S.z.t + 14, S.takt0 + j * R.TPS / 1000) : 0;
   function toene() {
-    for (const e of S.z.ev) { if (e.i <= S.evi) continue; S.evi = e.i; if (S.z.t - e.t > 12) continue; const m = e.nr === S.meinNr; if (e.a === 'punkt') T.fx(e.w > 1 ? 'doppelt' : 'punkt'); else if (e.a === 'pu') T.fx('pu'); else if (e.a === 'prall' && m) T.fx('prall'); else if (e.a === 'leben' && m) { T.fx('leben'); vib([60, 40, 60]); } else if (e.a === 'kopf') T.fx('kopf'); else if (e.a === 'tot') { T.fx('tot'); if (m) vib(300); } else if (e.a === 'wieder' && m) { T.fx('los'); ansage('Weiter geht’s!', 1200); } else if (e.a === 'welle') { T.fx(e.r ? 'welle' : 'einschlag'); if (!e.r) vib(40); } else if (e.a === 'zielen' && m) T.fx('schuss'); else if (e.a === 'schildweg') T.fx('pu'); else if (e.a === 'los') { T.fx('los'); ansage('Los!', 900); } else if (e.a === 'finale') { T.fx('finale'); T.tempo(1.25); ansage('Finale! Punkte zählen doppelt', 2200); } else if (e.a === 'ende') { ansage('Ende!', 1500); T.stopp(); T.fx('sieg'); } }
+    for (const e of S.z.ev) { if (e.i <= S.evi) continue; S.evi = e.i; if (S.z.t - e.t > 12) continue; const m = e.nr === S.meinNr; if (e.a === 'punkt') T.fx(e.w > 1 ? 'doppelt' : 'punkt'); else if (e.a === 'pu') { const traf = (e.an || []).includes(S.meinNr); T.fx(traf ? 'boese' : e.art === 'bombe' ? 'bombe' : 'pu'); if (traf) { ansage({ eis: 'Eis! Du bist langsamer', dreh: 'Pfeile verdreht!', tinte: 'Tinte!', dieb: 'Punkt geklaut!' }[e.art], 1300); vib(80); } } else if (e.a === 'prall' && m) T.fx('prall'); else if (e.a === 'leben' && m) { T.fx('leben'); vib([60, 40, 60]); } else if (e.a === 'kopf') T.fx('kopf'); else if (e.a === 'tot') { T.fx('tot'); if (m) vib(300); } else if (e.a === 'wieder' && m) { T.fx('los'); ansage('Weiter geht’s!', 1200); } else if (e.a === 'welle') { T.fx(e.r ? 'welle' : 'einschlag'); if (!e.r) vib(40); } else if (e.a === 'zielen' && m) T.fx('schuss'); else if (e.a === 'schildweg') T.fx('pu'); else if (e.a === 'los') { T.fx('los'); ansage('Los!', 900); } else if (e.a === 'finale') { T.fx('finale'); T.tempo(1.25); ansage('Finale! Punkte zählen doppelt', 2200); } else if (e.a === 'ende') { ansage('Ende!', 1500); T.stopp(); T.fx('sieg'); } }
     for (const m of S.z.m) if (!m.w && S.z.t < m.te && m.te - S.z.t <= S.warn * R.TPS) { S.gewarnt = S.gewarnt || new Set(); if (!S.gewarnt.has(m.i)) { S.gewarnt.add(m.i); T.fx('warn'); if (S.gewarnt.size > 50) S.gewarnt = new Set([m.i]); } }
   }
   const vib = m => { try { if (P.ton && navigator.vibrate) navigator.vibrate(m); } catch (e) { } };
@@ -4131,7 +4225,7 @@ var qrcode = function() {
     if (!SP || !S.L) return; if (!S.z) return; const L = S.L, t = taktJetzt(j), los = Math.round(L.cfg.vorlauf * R.TPS), ich = S.z.s.find(s => s.nr === S.meinNr);
     if (S.z.phase === 'vorlauf') { const c = Math.ceil((los - t) / R.TPS); if (c !== S.countdown && c > 0) { S.countdown = c; ansage(String(c), 950); T.fx('zahl'); } S.namen = 5; } else S.namen = Math.max(0, S.namen - dt);
     const um = L.cfg.modus === 'punkte', rest = um ? L.cfg.dauer - Math.max(0, t - los) / R.TPS : Math.max(0, t - los) / R.TPS; const zt = um ? zeit(rest) : zeit(Math.floor(rest)); if (SP.zeit.textContent !== zt) { SP.zeit.textContent = zt; SP.zeit.classList.toggle('knapp', um && rest <= 10); }
-    S.zielt = !!(ich && ich.ziel > t); bild.setze(P.theme, L.cfg.karte); if (bild.px < 100) messen(); bild.zeichne({ z: S.z, leute: S.leute, ich: S.meinNr, warn: S.warn, takt: t, namen: S.namen, zielt: S.zielt }, j, dt);
+    SP.pad.classList.toggle('dreh', !!(ich && !ich.tot && ich.dreh > t)); S.zielt = !!(ich && ich.ziel > t); bild.setze(P.theme, L.cfg.karte); if (bild.px < 100) messen(); bild.zeichne({ z: S.z, leute: S.leute, ich: S.meinNr, warn: S.warn, takt: t, namen: S.namen, zielt: S.zielt }, j, dt);
     if (ich) { const g = L.cfg.lade * R.TPS, darf = !ich.tot || L.cfg.rache, an = Math.max(0, Math.min(1, 1 - (ich.lade - t) / g)), voll = an >= 1 && darf && !S.zielt && S.z.phase === 'lauf'; SP.mt.style.setProperty('--an', (an * 360).toFixed(0) + 'deg'); const zu = S.zielt ? 'zielt' : voll ? 'voll' : darf ? 'laedt' : 'aus'; if (SP.mz !== zu) { SP.mz = zu; SP.mt.dataset.z = zu; if (zu === 'voll') { T.fx('bereit'); } } const tx = S.zielt ? 'Ziel antippen: ' + Math.ceil((ich.ziel - t) / R.TPS) : voll ? 'Bereit' : darf ? Math.max(1, Math.ceil((ich.lade - t) / R.TPS)) + ' s' : 'Vorbei'; const sm = SP.mt.querySelector('small'); if (sm.textContent !== tx) sm.textContent = tx; } else { SP.mt.dataset.z = 'aus'; }
     if (S.MS && !S.lost && performance.now() - (S.MS.leitung ? S.MS.leitung.zuletzt : 0) > 1800 && S.L.phase === 'spiel') { SP.band.hidden = false; SP.band.textContent = 'Warte auf den Gastgeber …'; SP.wartet = true; } else if (SP.wartet && !S.lost) { SP.wartet = false; banner(); }
   }
