@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- © 2026 Christian Prager (CP). Alle Rechte vorbehalten. Freie Bausteine: qrcode-generator (MIT, Kazuhiko Arase); Schriften Barlow Condensed, Lilita One, Patrick Hand, Press Start 2P (SIL Open Font License 1.1). -->
-<html lang="de"><head><meta charset="utf-8"><title>HRML – Snake im WLAN</title>
+<html lang="de"><head><meta charset="utf-8"><title>HRML - harmlos</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="description" content="Snake für bis zu sechs Spieler im selben WLAN. Einfach QR-Code scannen und mitspielen."><meta name="theme-color" content="#0b0d11">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="HRML"><meta name="format-detection" content="telephone=no">
@@ -98,6 +98,13 @@ input[type=range]::-moz-range-thumb{width:20px;height:32px;background:#fff;borde
 [data-st=ok] i{background:var(--ok)!important}[data-st=warnung] i{background:var(--gelb)!important}[data-st=fehler] i{background:var(--rot)!important}[data-st=laeuft] i{background:var(--akz)!important;animation:puls .7s infinite alternate}[data-st=ok] p,[data-st=warnung] p,[data-st=fehler] p{color:var(--text)}
 @keyframes puls{to{opacity:.25}}
 .fazit{font-size:21px;font-weight:700;padding:12px 0;min-height:52px}
+.marke{white-space:nowrap}.marke span{font-size:.42em;letter-spacing:.02em;color:var(--akz);margin-left:.25em}.schaukopf .marke span{display:block;line-height:1;margin:.12em 0 0}
+@media (orientation:landscape){.titel .marke span{display:block;line-height:1;margin:.12em 0 0}}
+.auf{border-bottom:1px solid var(--linie)}.auf:last-child{border-bottom:0}.aufk{width:100%;min-height:52px;display:flex;align-items:center;gap:12px;padding:8px 0;text-align:left}.aufk>span:not(.pm){flex:1;min-width:0}.aufk small{display:block;line-height:1.2}.aufk canvas{flex:none;width:36px;height:36px}
+.pm{flex:none;display:grid;place-items:center;width:38px;height:38px;background:rgba(255,255,255,.1);color:var(--akz)}.pm .icon{width:18px;height:18px}
+.mehr{list-style:none;padding:2px 0 12px 12px;margin:0 0 4px;border-left:3px solid var(--akz);font-size:18px;line-height:1.25;color:var(--leise)}.kasten .mehr{padding-left:12px;margin-top:0}.mehr li+li{margin-top:6px}
+.mitplus{display:grid;grid-template-columns:minmax(0,1fr) 38px;align-items:center;column-gap:12px;border-bottom:1px solid var(--linie)}.mitplus .schalter{border-bottom:0}.mitplus .mehr{grid-column:1/-1}.mitplus:last-child{border-bottom:0}.mitplus[hidden],.auf[hidden],.mehr[hidden]{display:none}
+.botplus{margin-top:6px}.stufeknopf{min-height:40px;min-width:78px;background:rgba(255,255,255,.12);text-align:center}
 .regel+.regel{margin-top:10px}.regel p{color:var(--leise)}
 table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;text-align:left;border-bottom:1px solid var(--linie)}th{color:var(--leise);font-size:17px;font-weight:500}tr:last-child>*{border-bottom:0}.r{text-align:right}td b{font-size:22px}tr.ich{background:rgba(255,106,26,.16)}.fleck{display:inline-block;width:14px;height:14px;background:var(--f);margin-right:8px;vertical-align:-1px}
 
@@ -164,7 +171,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;text-align:left;
 </style></head><body data-seite="menue">
 <canvas id="kulisse" aria-hidden="true"></canvas><main id="seite"></main><footer id="status"></footer><canvas id="konfetti" hidden aria-hidden="true"></canvas><div id="dialog" hidden></div><div id="meldung" role="status" hidden></div>
 <noscript>HRML braucht JavaScript.</noscript>
-<script>window.HRML_VERSION="2.4";window.HRML_HASH=location.hash;</script>
+<script>window.HRML_VERSION="2.5";window.HRML_HASH=location.hash;</script>
 <script>/* src/fremd/qrcode.js */
 //---------------------------------------------------------------------
 //
@@ -2476,6 +2483,8 @@ var qrcode = function() {
     mittel: { name: 'Mittel', leben: 2, schritt: 4, warn: 2, stufe: 2 },
     schwer: { name: 'Schwer', leben: 1, schritt: 3, warn: 1, stufe: 3 }
   };
+  /* Computer-Gegner: Sekunden Bedenkzeit, bis er einen neuen Apfel ansteuert, und ob er Abkürzungen über Rand und Portale plant */
+  const BOT = { einfach: { denk: 1.5, rand: false }, mittel: { denk: 0.6, rand: true }, schwer: { denk: 0, rand: true } };
   const TURBO = { 6: 3, 4: 2, 3: 2 };
   const KARTEN = { durchlauf: 'Durchlauf', rand: 'Rand', labyrinth: 'Labyrinth', kreuz: 'Kreuz', arena: 'Arena', inseln: 'Inseln', portale: 'Portale' };
   const OFFEN = { durchlauf: 1, inseln: 1 };                      // ohne Rand: rechts raus, links rein
@@ -2484,6 +2493,7 @@ var qrcode = function() {
   const HAEUFIG = { selten: [14, 10], normal: [8, 6], oft: [4, 4], dauer: [1.5, 1.5] }, WIRKUNG = { kurz: 0.6, normal: 1, lang: 1.6 };      // Sekunden bis zum nächsten Extra: fest + zufällig
   const WIEDER = 30 * TPS;                                        // so lange pausiert, wer keine Leben mehr hat (nur Punktejagd)
   const PU_DAUER = { schild: 15, turbo: 5, geist: 6, magnet: 8, doppelt: 10, eis: 4, dreh: 5, tinte: 4, regen: 10 };
+  const PU_LIEGT = 12 * TPS;                                      // so lange bleibt ein Extra liegen
   const WARN = 3 * TPS, STUFE = TPS, GLUT = 10, RADIUS = 3, SCHUTZ = Math.round(1.5 * TPS), LAHM_KOERPER = 3 * TPS, LAHM_KOPF = 5 * TPS, ZIELZEIT = 3 * TPS;
   const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
   const c2 = (x, y) => y * G + x;
@@ -2528,14 +2538,14 @@ var qrcode = function() {
 
   /* ---------- Runde anlegen ---------- */
   function neu(cfg, spieler, saat) {
-    const c = Object.assign({ karte: 'durchlauf', dauer: 180, modus: 'punkte', teams: false, chaos: false, meteor: 30, lade: 30, extras: PU_STANDARD, haeufig: 'normal', menge: 2, wirkung: 'normal', aufholen: true, finale: true, rache: true, vorlauf: 3 }, cfg);
+    const c = Object.assign({ karte: 'durchlauf', dauer: 180, modus: 'punkte', teams: false, chaos: false, meteor: 30, lade: 30, extras: PU_STANDARD, haeufig: 'normal', menge: 2, wirkung: 'normal', aufholen: true, finale: true, rache: true, voraus: false, vorlauf: 3 }, cfg);
     if (c.powerups === false) c.extras = [];
-    const Z = { v: 1, t: 0, phase: 'vorlauf', los: Math.round(c.vorlauf * TPS), cfg: c, s: [], punkt: -1, pu: [], puNaechst: 0, aepfel: [], regenBis: 0, m: [], mi: 1, mNaechst: 0, ev: [], evi: 1, rng: (saat === undefined ? Math.floor(Math.random() * 2 ** 31) : saat) | 0, ende: 0, finale: false };
+    const Z = { v: 1, t: 0, phase: 'vorlauf', los: Math.round(c.vorlauf * TPS), cfg: c, s: [], punkt: -1, folge: -1, pu: [], puNaechst: 0, aepfel: [], regenBis: 0, m: [], mi: 1, mNaechst: 0, ev: [], evi: 1, rng: (saat === undefined ? Math.floor(Math.random() * 2 ** 31) : saat) | 0, ende: 0, finale: false };
     spieler.forEach((p, i) => {
       const g = GRAD[p.grad] || GRAD.einfach, [x, y, d] = startVon(c.karte)[i % START.length], k = [];
       for (let j = 0; j < 4; j++) k.push(c2(x - DX[d] * j, y - DY[d] * j));
       Z.s.push({ nr: p.nr, grad: p.grad in GRAD ? p.grad : 'einfach', team: p.team | 0, bot: !!p.bot, k, d, q: [], w: 0, leben: g.leben, punkte: 0, lahm: 0, schutz: 0, naechst: Z.los + 1, lade: Z.los + Math.round(c.lade * TPS), ziel: 0,
-        turbo: 0, geist: 0, magnet: 0, schild: 0, doppelt: 0, eis: 0, dreh: 0, tinte: 0, tot: 0, raus: 0, vor: 0, weg: false, st: { wand: 0, selbst: 0, rempler: 0, kopf: 0, meteor: 0, ab: 0, eigen: 0, scharf: 0, pu: 0, max: 4, weg: 0, schuss: 0, block: 0 } });
+        turbo: 0, geist: 0, magnet: 0, schild: 0, doppelt: 0, eis: 0, dreh: 0, tinte: 0, sieht: 0, siehtRegen: 0, tot: 0, raus: 0, vor: 0, weg: false, st: { wand: 0, selbst: 0, rempler: 0, kopf: 0, meteor: 0, ab: 0, eigen: 0, scharf: 0, pu: 0, max: 4, weg: 0, schuss: 0, block: 0 } });
     });
     Z.mNaechst = Z.los + meteorAbstand(Z);
     Z.puNaechst = Z.los + pauseExtra(Z);
@@ -2577,14 +2587,25 @@ var qrcode = function() {
   }
   function freiesFeld(Z, nah) {                         // nah: möglichst in der Nähe dieser Schlange, aber nicht direkt davor
     const b = belegung(Z), f = [];
-    if (Z.punkt >= 0) b[Z.punkt] = 1;
+    if (Z.punkt >= 0) b[Z.punkt] = 1; if (Z.folge >= 0) b[Z.folge] = 1;
     for (const e of Z.pu) b[e.c] = 1; for (const a of Z.aepfel) b[a] = 1;
     for (let i = 0; i < FELDER; i++) if (!b[i]) f.push(i);
     if (!f.length) return -1; if (!nah) return waehle(Z, f);
     let best = -1, w = 1e9; for (let i = 0; i < 12; i++) { const c = waehle(Z, f), [x, y] = abstand(Z, c, nah.k[0]), d = x + y < 4 ? 99 : x + y; if (d < w) { w = d; best = c; } }
     return best;
   }
-  function neuerPunkt(Z) { Z.punkt = -1; Z.punkt = freiesFeld(Z); }
+  /* das Feld selbst oder, wenn dort inzwischen etwas liegt, das nächstgelegene freie */
+  function freiBei(Z, c) {
+    const b = belegung(Z); for (const e of Z.pu) b[e.c] = 1; for (const a of Z.aepfel) b[a] = 1;
+    let best = -1, w = 1e9; for (let i = 0; i < FELDER; i++) if (!b[i]) { const [x, y] = abstand(Z, i, c); if (x + y < w) { w = x + y; best = i; } }
+    return best;
+  }
+  const denkzeit = (Z, s) => { const d = BOT[s.grad].denk; return d ? Math.round(d * TPS * (0.7 + rnd(Z) * 0.6)) : 0; };
+  /* Mit „Nächster Apfel“ (cfg.voraus) steht der übernächste Platz schon fest und ist blass zu sehen */
+  function neuerPunkt(Z) {
+    const f = Z.folge; Z.punkt = Z.folge = -1; Z.punkt = f >= 0 ? freiBei(Z, f) : freiesFeld(Z); if (Z.cfg.voraus) Z.folge = freiesFeld(Z);
+    for (const s of Z.s) if (s.bot) s.sieht = Math.max(Z.t, Z.los) + denkzeit(Z, s);
+  }
 
   /* ---------- Leben, Schutz ---------- */
   const geschuetzt = (Z, s) => s.lahm > Z.t || s.schutz > Z.t;
@@ -2630,6 +2651,7 @@ var qrcode = function() {
   function wiederkommen(Z, s) {
     const p = startplatz(Z); if (!p) return;                       // alles voll: nächster Takt
     Object.assign(s, { k: p.k, d: p.d, q: [], w: 0, leben: GRAD[s.grad].leben, lahm: 0, turbo: 0, geist: 0, magnet: 0, schild: 0, doppelt: 0, eis: 0, dreh: 0, tinte: 0, vor: 0, tot: 0, naechst: Z.t + TPS, schutz: Z.t + TPS + 2 * SCHUTZ });
+    if (s.bot) s.sieht = s.naechst + denkzeit(Z, s);
     ereignis(Z, 'wieder', { nr: s.nr, c: p.k[0] });
   }
 
@@ -2653,7 +2675,7 @@ var qrcode = function() {
     let nah = null; const l = lebende(Z).filter(s => !s.weg);
     if (Z.cfg.aufholen && l.length > 1 && rnd(Z) < 0.6) { const u = l.slice().sort((x, y) => x.punkte - y.punkte); if (u[0].punkte < u[u.length - 1].punkte) nah = u[0]; }      // Aufholhilfe
     const c = freiesFeld(Z, nah), art = waehle(Z, a); if (c < 0) return;
-    Z.pu.push({ c, art, bis: Z.t + 12 * TPS }); ereignis(Z, 'punew', { c, art });
+    Z.pu.push({ c, art, bis: Z.t + PU_LIEGT }); ereignis(Z, 'punew', { c, art });
   }
   function nimmExtra(Z, s, art, c) {
     let an = []; s.st.pu++;
@@ -2664,7 +2686,7 @@ var qrcode = function() {
     else if (art === 'eis' || art === 'tinte') { an = gegner(Z, s); for (const o of an) o[art] = wirkzeit(Z, art); }
     else if (art === 'dreh') { const o = fuehrt(gegner(Z, s)); if (o) { o.dreh = wirkzeit(Z, art); an = [o]; } }
     else if (art === 'dieb') { const o = fuehrt(gegner(Z, s)); if (o && o.punkte > 0) { o.punkte--; s.punkte++; an = [o]; } }
-    else if (art === 'regen') { Z.aepfel = []; for (let i = 0; i < 4; i++) { const f = freiesFeld(Z); if (f >= 0) Z.aepfel.push(f); } Z.regenBis = wirkzeit(Z, art); }
+    else if (art === 'regen') { Z.aepfel = []; for (let i = 0; i < 4; i++) { const f = freiesFeld(Z); if (f >= 0) Z.aepfel.push(f); } Z.regenBis = wirkzeit(Z, art); for (const o of Z.s) if (o.bot) o.siehtRegen = Z.t + denkzeit(Z, o); }
     else if (art === 'bombe') meteor(Z, s.k[s.k.length - 1], s.nr).b = 1;
     ereignis(Z, 'pu', { nr: s.nr, c, art, an: an.map(o => o.nr) });
   }
@@ -2832,6 +2854,8 @@ var qrcode = function() {
     if (s.geist > Z.t) { const w = wandVon(Z.cfg.karte); for (let i = 0; i < FELDER; i++) b[i] = w[i]; }
     for (const o of Z.s) if (o !== s && !o.tot && s.geist <= Z.t) for (let d = 0; d < 4; d++) { const n = nachbar(Z, o.k[0], d); if (n >= 0 && !b[n] && n !== Z.punkt) b[n] = 2; }   // Felder vor fremden Köpfen meiden
     const fehler = { einfach: 0.05, mittel: 0.025, schwer: 0.01 }[s.grad] + (s.dreh > Z.t ? 0.2 : 0) + (s.tinte > Z.t ? 0.1 : 0);
+    const { denk, rand } = BOT[s.grad], siehtP = Z.punkt >= 0 && Z.t >= s.sieht, siehtR = Z.aepfel.length > 0 && Z.t >= s.siehtRegen;
+    const weit = (a, c) => Math.abs(a % G - c % G) + Math.abs((a / G | 0) - (c / G | 0)) > 1;              // über den Rand oder durch ein Portal
     const dirs = [0, 1, 2, 3].filter(d => s.k.length < 2 || d !== (s.d + 2) % 4);
     const wert = dirs.map(d => {
       const n = nachbar(Z, kopf, d); if (n < 0 || b[n] === 1) return { d, w: -1e6 };
@@ -2842,10 +2866,10 @@ var qrcode = function() {
       const grenze = Math.max(60, s.k.length * 2);
       for (let i = 0; i < q.length; i++) {
         const c = q[i]; raum++;
-        if (weg < 0 && (c === Z.punkt || Z.aepfel.includes(c))) weg = seh[c];
-        if (pu < 0 && Z.pu.some(e => e.c === c)) pu = seh[c];
-        if (raum > grenze && (weg >= 0 || Z.punkt < 0)) break;
-        for (let e = 0; e < 4; e++) { const m = nachbar(Z, c, e); if (m >= 0 && seh[m] < 0 && b[m] !== 1 && !(seh[c] < 8 && gefahr(Z, s, m, (seh[c] + 2) * tp))) { seh[m] = seh[c] + 1; q.push(m); } }
+        if (weg < 0 && (siehtP && c === Z.punkt || siehtR && Z.aepfel.includes(c))) weg = seh[c];
+        if (pu < 0 && Z.pu.some(e => e.c === c && Z.t >= e.bis - PU_LIEGT + denk * TPS)) pu = seh[c];
+        if (raum > grenze && (weg >= 0 || !siehtP && !siehtR)) break;
+        for (let e = 0; e < 4; e++) { const m = nachbar(Z, c, e); if (m >= 0 && seh[m] < 0 && b[m] !== 1 && (rand || !weit(c, m)) && !(seh[c] < 8 && gefahr(Z, s, m, (seh[c] + 2) * tp))) { seh[m] = seh[c] + 1; q.push(m); } }
       }
       if (raum < s.k.length + 2) w -= 200 - raum;
       if (weg >= 0) w += 100 - weg; if (pu >= 0 && pu < 9) w += 14 - pu;
@@ -2953,17 +2977,17 @@ var qrcode = function() {
     return k;
   }
   function schnapp(Z) {
-    return { t: Z.t, ph: Z.phase, p: Z.punkt, f: Z.finale ? 1 : 0, u: Z.pu.map(e => [e.c, e.art, e.bis]), w: Z.aepfel, m: Z.m.map(m => [m.i, m.c, m.wer, m.te, m.b ? 1 : 0]),
+    return { t: Z.t, ph: Z.phase, p: Z.punkt, n: Z.folge, f: Z.finale ? 1 : 0, u: Z.pu.map(e => [e.c, e.art, e.bis]), w: Z.aepfel, m: Z.m.map(m => [m.i, m.c, m.wer, m.te, m.b ? 1 : 0]),
       s: Z.s.map(s => [s.nr, koerperText(Z, s.k), s.d, s.leben, s.punkte, s.lahm, s.schutz, s.lade, s.ziel, s.turbo, s.geist, s.magnet, s.schild, s.tot, s.weg ? 1 : 0, s.doppelt, s.eis, s.dreh, s.tinte]),
       e: Z.ev.filter(e => e.t > Z.t - 30) };
   }
   function entpacken(a, karte) {
-    return { t: a.t, phase: a.ph, punkt: a.p, finale: !!a.f, pu: a.u.map(e => ({ c: e[0], art: e[1], bis: e[2] })), aepfel: a.w, m: a.m.map(m => ({ i: m[0], c: m[1], wer: m[2], te: m[3], b: m[4] })),
+    return { t: a.t, phase: a.ph, punkt: a.p, folge: a.n, finale: !!a.f, pu: a.u.map(e => ({ c: e[0], art: e[1], bis: e[2] })), aepfel: a.w, m: a.m.map(m => ({ i: m[0], c: m[1], wer: m[2], te: m[3], b: m[4] })),
       s: a.s.map(s => ({ nr: s[0], k: koerperLesen(karte, s[1]), d: s[2], leben: s[3], punkte: s[4], lahm: s[5], schutz: s[6], lade: s[7], ziel: s[8], turbo: s[9], geist: s[10], magnet: s[11], schild: s[12], tot: s[13], weg: !!s[14], doppelt: s[15], eis: s[16], dreh: s[17], tinte: s[18] })), ev: a.e };
   }
   const schnitt = a => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : 30;
 
-  return { PU_NETT, PU_STANDARD, HAEUFIG, WIRKUNG, nimmExtra, G, TPS, GRAD, KARTEN, OFFEN, PORTALE, portalZiel, startVon, PU, PU_DAUER, WIEDER, wiederAb, WARN, STUFE, GLUT, RADIUS, ZIELZEIT, DX, DY, START, wandVon, neu, takt, lenken, feuern, zielen, darfFeuern, beenden, ergebnis, schnapp, entpacken, ring, nachbar, abstand, schnitt, laufzeit, lebende, finde, tempo, meteor, koerperText, koerperLesen, belegung };
+  return { PU_NETT, PU_STANDARD, HAEUFIG, WIRKUNG, nimmExtra, G, TPS, GRAD, BOT, TURBO, PU_LIEGT, KARTEN, OFFEN, PORTALE, portalZiel, startVon, PU, PU_DAUER, WIEDER, wiederAb, WARN, STUFE, GLUT, RADIUS, ZIELZEIT, DX, DY, START, wandVon, neu, takt, lenken, feuern, zielen, darfFeuern, beenden, ergebnis, schnapp, entpacken, ring, nachbar, abstand, schnitt, laufzeit, lebende, finde, tempo, meteor, koerperText, koerperLesen, belegung };
 });
 
 /* src/bestenliste.js */
@@ -3211,6 +3235,7 @@ var qrcode = function() {
         }
       }
       /* Punkt */
+      if (Z.folge >= 0) this._folge(c, ...xy(Z.folge), z);
       if (Z.punkt >= 0) this._punkt(c, ...xy(Z.punkt), z, jetzt, Z.finale);
       for (const a of Z.aepfel) this._punkt(c, ...xy(a), z, jetzt, Z.finale);
       for (const m of Z.m) if (m.b && m.te > T) this._bombe(c, ...xy(m.c), z, (m.te - T) / R.TPS, jetzt);
@@ -3256,10 +3281,12 @@ var qrcode = function() {
     }
     _schrift(c, t, x, y, g, f) { const k = this.theme === 'klassisch', s = this.theme === 'skizze'; c.font = g + 'px ' + SCHRIFT[this.theme] + ',sans-serif'; c.lineJoin = 'round'; c.lineWidth = g * (k ? .35 : .24); c.strokeStyle = k ? LCD.hell : s ? '#fbf8ee' : '#141b33'; c.strokeText(t, x, y); c.fillStyle = k ? LCD.dunkel : s ? (f === '#fff' || f === '#ffe14d' ? TINTE : f) : f; c.fillText(t, x, y); }
     _stern(c, x, y, r, f, s) { c.fillStyle = f; if (this.theme === 'klassisch') { const q = Math.max(2, Math.round(r)); c.fillRect(Math.round(x - q / 2), Math.round(y - q / 2), q, q); return; } c.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * .45 : r; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.closePath(); c.fill(); c.strokeStyle = s; c.lineWidth = Math.max(1, r * .22); c.stroke(); }
-    _punkt(c, x, y, z, jetzt, doppelt) {
+    /* nächster Apfel: blass, kleiner und ohne Bewegung */
+    _folge(c, x, y, z) { c.save(); c.globalAlpha = { peppig: .62, klassisch: .45 }[this.theme] || .42; this._punkt(c, x, y, z * .85, 0, false, true); c.restore(); }
+    _punkt(c, x, y, z, jetzt, doppelt, blass) {
       const th = this.theme, q = 1 + .1 * Math.sin(jetzt / 180);
-      if (th === 'klassisch') { const s = Math.round(z / 3) || 1, r = Math.round; c.fillStyle = LCD.dunkel; for (const [a, b] of [[0, -1.5], [-1.5, 0], [1.5, 0], [0, 1.5], ...(doppelt ? [[0, 0], [-1.5, -1.5], [1.5, 1.5], [1.5, -1.5], [-1.5, 1.5]] : [])]) c.fillRect(r(x + a * s - s / 2), r(y + b * s - s / 2), s, s); if (Math.sin(jetzt / 200) > 0) { c.strokeStyle = LCD.dunkel; c.lineWidth = Math.max(2, r(z * .12)); c.strokeRect(r(x - z * .85), r(y - z * .85), r(z * 1.7), r(z * 1.7)); } return; }
-      if (th === 'peppig') { c.strokeStyle = doppelt ? '#ffe14d' : '#fff'; c.lineWidth = z * .1; const w = (jetzt / 900) % 1; c.globalAlpha = 1 - w; c.beginPath(); c.arc(x, y, z * (.6 + w), 0, TAU); c.stroke(); c.globalAlpha = 1; }
+      if (th === 'klassisch') { const s = Math.round(z / 3) || 1, r = Math.round; c.fillStyle = LCD.dunkel; for (const [a, b] of [[0, -1.5], [-1.5, 0], [1.5, 0], [0, 1.5], ...(doppelt ? [[0, 0], [-1.5, -1.5], [1.5, 1.5], [1.5, -1.5], [-1.5, 1.5]] : [])]) c.fillRect(r(x + a * s - s / 2), r(y + b * s - s / 2), s, s); if (!blass && Math.sin(jetzt / 200) > 0) { c.strokeStyle = LCD.dunkel; c.lineWidth = Math.max(2, r(z * .12)); c.strokeRect(r(x - z * .85), r(y - z * .85), r(z * 1.7), r(z * 1.7)); } return; }
+      if (th === 'peppig' && !blass) { c.strokeStyle = doppelt ? '#ffe14d' : '#fff'; c.lineWidth = z * .1; const w = (jetzt / 900) % 1; c.globalAlpha = 1 - w; c.beginPath(); c.arc(x, y, z * (.6 + w), 0, TAU); c.stroke(); c.globalAlpha = 1; }
       const f = doppelt ? (th === 'peppig' ? '#ffd21a' : '#e2b400') : (th === 'peppig' ? '#ff2447' : '#d8322f'), ink = th === 'peppig' ? '#141b33' : TINTE;
       c.fillStyle = f; c.strokeStyle = ink; c.lineWidth = Math.max(1.3, z * .1); c.beginPath(); c.moveTo(x, y - z * .22 * q); c.bezierCurveTo(x + z * .5 * q, y - z * .55 * q, x + z * .6 * q, y + z * .25 * q, x + z * .12, y + z * .46 * q); c.lineTo(x - z * .12, y + z * .46 * q); c.bezierCurveTo(x - z * .6 * q, y + z * .25 * q, x - z * .5 * q, y - z * .55 * q, x, y - z * .22 * q); c.fill(); c.stroke();
       c.beginPath(); c.moveTo(x, y - z * .22); c.quadraticCurveTo(x + z * .02, y - z * .45, x + z * .12, y - z * .56); c.stroke(); c.fillStyle = th === 'peppig' ? '#3fe06a' : '#3b9b46'; c.beginPath(); c.ellipse(x + z * .27, y - z * .46, z * .18, z * .09, -.5, 0, TAU); c.fill(); c.stroke();
@@ -3747,7 +3774,7 @@ var qrcode = function() {
   'use strict';
   const R = W.HRegeln, MAX = 6, MAX_ZUSCHAUER = 4, VERSION = W.HRML_VERSION || 'dev';
   const BOTNAMEN = ['Zischi', 'Kringel', 'Nudel', 'Schlingel', 'Natterjan', 'Boa', 'Viperia', 'Ringelotte', 'Slalom'];
-  const EINST = { karte: 'durchlauf', dauer: 180, modus: 'punkte', teams: false, chaos: false, extras: R.PU_STANDARD, haeufig: 'normal', menge: 2, wirkung: 'normal', aufholen: true, finale: true, rache: true, turnier: 0, bots: 0, botgrad: 'mittel' };
+  const EINST = { karte: 'durchlauf', dauer: 180, modus: 'punkte', teams: false, chaos: false, extras: R.PU_STANDARD, haeufig: 'normal', menge: 2, wirkung: 'normal', aufholen: true, finale: true, rache: true, voraus: false, turnier: 0, bots: 0, botgrad: 'mittel' };
   const TURNIERPUNKTE = [5, 3, 2, 1, 0, 0], INFO_MS = 6000;
   const klemm = (x, a, b, s) => { x = +x; return isFinite(x) ? Math.min(b, Math.max(a, x)) : s; };
   /* prüft die Einstellungen der Extras; alte Speicherstände kannten nur an/aus */
@@ -3782,7 +3809,7 @@ var qrcode = function() {
     }
     _aendern(p, i) {
       const B = W.HBild; if (!i || typeof i !== 'object') return;
-      if ('name' in i) p.name = this._name(i.name, p.id);
+      if ('name' in i) { p.name = this._name(i.name, p.id); const t = this.L.tur && this.L.tur.p[p.id]; if (t) t.n = p.name; }
       if ('farbe' in i && F().includes(i.farbe) && !this.L.spieler.some(q => q !== p && q.farbe === i.farbe && !q.bot)) { const q = this.L.spieler.find(q => q !== p && q.farbe === i.farbe); const alt = p.farbe; p.farbe = i.farbe; if (q) q.farbe = alt; }
       if (B.MUSTER[i.muster]) p.muster = i.muster; if (B.HUETE[i.hut]) p.hut = i.hut; if (B.AUGEN[i.augen]) p.augen = i.augen; if (R.GRAD[i.grad]) p.grad = i.grad;
       if ('meteor' in i) p.meteor = Math.round(klemm(i.meteor, 10, 60, p.meteor)); if ('lade' in i) p.lade = Math.round(klemm(i.lade, 15, 60, p.lade));
@@ -3793,19 +3820,22 @@ var qrcode = function() {
       while (b.length > soll) { const x = b.pop(); L.spieler.splice(L.spieler.indexOf(x), 1); }
       while (b.length < soll) {
         const n = BOTNAMEN.filter(n => !L.spieler.some(p => p.name === n)), m = Object.keys(W.HBild.MUSTER), h = Object.keys(W.HBild.HUETE), a = Object.keys(W.HBild.AUGEN), z = x => x[Math.floor(Math.random() * x.length)];
-        const p = this._neuerSpieler('bot' + Math.random().toString(36).slice(2), { name: z(n), muster: z(m), hut: z(h), augen: z(a) }); p.bot = true; p.weg = 'bot'; b.push(p);
+        const p = this._neuerSpieler('bot' + Math.random().toString(36).slice(2), { name: z(n), muster: z(m), hut: z(h), augen: z(a) }); p.bot = true; p.weg = 'bot'; p.grad = L.einst.botgrad; b.push(p);
       }
-      for (const p of L.spieler) if (p.bot) { p.bereit = true; p.grad = L.einst.botgrad; }
+      for (const p of L.spieler) if (p.bot) p.bereit = true;
       if (L.einst.teams) { const t = x => L.spieler.filter(p => p.team === x); for (const p of L.spieler) if (p.bot) { if (t(0).length > t(1).length + 1 && p.team === 0) p.team = 1; else if (t(1).length > t(0).length + 1 && p.team === 1) p.team = 0; } }
     }
     ichAendern(i) { this._aendern(this.ich, i); this.senden(); }
     einstellen(i) {
       const e = this.L.einst; if ('karte' in i && (R.KARTEN[i.karte] || i.karte === 'zufall')) e.karte = i.karte; if ('dauer' in i) e.dauer = minuten(i.dauer); if (i.modus === 'punkte' || i.modus === 'ueberleben') e.modus = i.modus;
       for (const k of ['extras', 'haeufig', 'menge', 'wirkung', 'aufholen']) if (k in i) e[k] = i[k]; extrasOk(e);
-      for (const k of ['teams', 'chaos', 'finale', 'rache']) if (k in i) e[k] = !!i[k]; if ('turnier' in i) { e.turnier = [0, 3, 5].includes(+i.turnier) ? +i.turnier : 0; this.L.tur = null; } if ('bots' in i) e.bots = i.bots; if (R.GRAD[i.botgrad]) e.botgrad = i.botgrad;
+      for (const k of ['teams', 'chaos', 'finale', 'rache', 'voraus']) if (k in i) e[k] = !!i[k]; if ('turnier' in i) { e.turnier = [0, 3, 5].includes(+i.turnier) ? +i.turnier : 0; this.L.tur = null; } if ('bots' in i) e.bots = i.bots; if (R.GRAD[i.botgrad]) { e.botgrad = i.botgrad; for (const p of this.L.spieler) if (p.bot) p.grad = i.botgrad; }
       this._bots(); this.senden();
     }
-    rauswerfen(nr) { const p = this.L.spieler.find(p => p.nr === nr); if (!p || p.id === this.id) return; if (p.bot) return this.einstellen({ bots: this.L.spieler.filter(q => q.bot).length - 1 }); if (this.netz) { this.gesperrt = (this.gesperrt || new Set()).add(p.id); this.netz.rauswurf(p.id); } this._entfernen(p); }
+    /* Computer-Gegner einzeln: dazu, Stufe ändern (gilt ab der nächsten Runde) */
+    botDazu() { if (this.L.spieler.length < MAX) this.einstellen({ bots: this.L.spieler.filter(p => p.bot).length + 1 }); }
+    botStufe(nr, grad) { const p = this.L.spieler.find(p => p.nr === nr && p.bot); if (p && R.GRAD[grad]) { p.grad = grad; this.senden(); } }
+    rauswerfen(nr) { const p = this.L.spieler.find(p => p.nr === nr); if (!p || p.id === this.id) return; if (p.bot) { this.L.spieler.splice(this.L.spieler.indexOf(p), 1); return this.einstellen({ bots: this.L.spieler.filter(q => q.bot).length }); } if (this.netz) { this.gesperrt = (this.gesperrt || new Set()).add(p.id); this.netz.rauswurf(p.id); } this._entfernen(p); }
     _entfernen(p) { const s = this.Z && R.finde(this.Z, p.nr); if (s && this.L.phase === 'spiel') s.weg = true; if (this.L.phase === 'spiel' || this.L.phase === 'info') { p.da = false; p.fort = true; } else this.L.spieler.splice(this.L.spieler.indexOf(p), 1); this._bots(); this.senden(); }
 
     /* ---------- Netz ---------- */
@@ -3847,8 +3877,8 @@ var qrcode = function() {
       L.spieler = L.spieler.filter(p => p.da); this._bots(); const m = this.menschen(), e = L.einst, karten = Object.keys(R.KARTEN);
       if (e.turnier) { if (!L.tur || L.tur.runde >= L.tur.von) L.tur = { von: e.turnier, runde: 0, p: {} }; L.tur.runde++; } else L.tur = null;
       const andere = karten.filter(k => !L.cfg || k !== L.cfg.karte), karte = e.karte === 'zufall' ? andere[Math.floor(Math.random() * andere.length)] : L.tur ? karten[(karten.indexOf(e.karte) + L.tur.runde - 1) % karten.length] : e.karte;
-      L.cfg = { karte, dauer: e.dauer, modus: e.modus, teams: e.teams, chaos: e.chaos, extras: e.extras.slice(), haeufig: e.haeufig, menge: e.menge, wirkung: e.wirkung, aufholen: e.aufholen, finale: e.finale, rache: e.rache, meteor: R.schnitt(m.map(p => p.meteor)), lade: R.schnitt(m.map(p => p.lade)), vorlauf: 3 };
-      L.teil = {}; for (const p of L.spieler) L.teil[p.nr] = { name: p.name, farbe: p.farbe, muster: p.muster, hut: p.hut, augen: p.augen, grad: p.grad, team: p.team, bot: p.bot, nr: p.nr };
+      L.cfg = { karte, dauer: e.dauer, modus: e.modus, teams: e.teams, chaos: e.chaos, extras: e.extras.slice(), haeufig: e.haeufig, menge: e.menge, wirkung: e.wirkung, aufholen: e.aufholen, finale: e.finale, rache: e.rache, voraus: !!e.voraus, meteor: R.schnitt(m.map(p => p.meteor)), lade: R.schnitt(m.map(p => p.lade)), vorlauf: 3 };
+      L.teil = {}; for (const p of L.spieler) L.teil[p.nr] = { id: p.id, name: p.name, farbe: p.farbe, muster: p.muster, hut: p.hut, augen: p.augen, grad: p.grad, team: p.team, bot: p.bot, nr: p.nr };
       L.erg = null; L.rid = Math.random().toString(36).slice(2, 12); L.phase = 'info'; this.infoBis = jetzt() + INFO_MS; L.info = INFO_MS; this.senden(); return true;
     }
     infoWeiter() { if (this.L.phase === 'info') this.infoBis = 0; }
@@ -3856,8 +3886,13 @@ var qrcode = function() {
     abbrechen() { if (this.Z && this.L.phase === 'spiel') { R.beenden(this.Z); this._fertig(true); } }
     _fertig(abbruch) {
       const L = this.L; this._stand(true); L.erg = R.ergebnis(this.Z); if (abbruch) L.erg.abbruch = true;
-      if (L.tur) for (const e of L.erg.liste) { const pt = L.erg.teams ? (L.erg.teams.find(t => t.team === e.team).platz === 1 ? 3 : 0) : TURNIERPUNKTE[e.platz - 1] || 0; e.tp = pt; const x = L.teil[e.nr], k = x.name; L.tur.p[k] = { nr: e.nr, p: (L.tur.p[k] ? L.tur.p[k].p : 0) + pt, s: (L.tur.p[k] ? L.tur.p[k].s : 0) + e.punkte }; }
+      if (L.tur) for (const e of L.erg.liste) { const pt = L.erg.teams ? (L.erg.teams.find(t => t.team === e.team).platz === 1 ? 3 : 0) : TURNIERPUNKTE[e.platz - 1] || 0; e.tp = pt; const a = this._turnierplatz(L.teil[e.nr]); a.nr = e.nr; a.p += pt; a.s += e.punkte; }
       L.phase = 'ende'; for (const p of L.spieler) p.bereit = p.bot; L.spieler = L.spieler.filter(p => p.da || !p.fort); this.senden();
+    }
+    /* Turnierpunkte hängen am Gerät, nicht am Namen. Kommt jemand mit neuer Kennung zurück (Browser war zu), zählt sein alter Name, solange den niemand mehr benutzt. */
+    _turnierplatz(x) {
+      const p = this.L.tur.p, da = new Set(Object.values(this.L.teil).map(t => t.id)); if (!p[x.id]) { const alt = Object.keys(p).find(i => p[i].n === x.name && !da.has(i)); p[x.id] = alt ? p[alt] : { nr: x.nr, p: 0, s: 0 }; if (alt) delete p[alt]; }
+      p[x.id].n = x.name; return p[x.id];
     }
     _stand(alles) { const z = R.schnapp(this.Z); if (this.netz) this.netz.alle({ t: 'z', z }, !!alles); this.melde('stand', z); }
     _lauf() {
@@ -3900,7 +3935,7 @@ var qrcode = function() {
   const $ = s => document.querySelector(s);
   const h = (tag, a, ...k) => { const [t, ...kl] = tag.split('.'), e = document.createElement(t || 'div'); if (kl.length) e.className = kl.join(' '); for (const [n, v] of Object.entries(a || {})) { if (v === undefined || v === null || v === false) continue; if (n.startsWith('on')) e.addEventListener(n.slice(2), v); else if (n === 'style') e.style.cssText = v; else if (n in e && typeof v !== 'string') e[n] = v; else e.setAttribute(n, v === true ? '' : v); } for (const x of k.flat(9)) if (x !== null && x !== undefined && x !== false) e.append(x); return e; };
   const ICON = {
-    zurueck: 'M15 4 7 12l8 8', plus: 'M12 4v16M4 12h16', rein: 'M4 12h11M10 6l6 6-6 6M20 4v16', ziel: 'M12 3v5M12 16v5M3 12h5M16 12h5M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8', person: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4 21c0-4 4-6 8-6s8 2 8 6', regler: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4v6M9 14v6', puls: 'M2 12h5l3-8 4 16 3-8h5', frage: 'M8.5 9a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1.1-1.5 2.3M12 18v1', haken: 'M4 13l5 5L20 6', kreuz: 'M5 5l14 14M19 5L5 19', teilen: 'M12 15V3M7 8l5-5 5 5M5 13v8h14v-8', menue: 'M4 7h16M4 12h16M4 17h16', wort: 'M4 5h16v11H11l-5 4v-4H4z', achtung: 'M12 3 2 20h20zM12 10v5M12 17.5v.5', auge: 'M2 12c3-5 6.5-7 10-7s7 2 10 7c-3 5-6.5 7-10 7s-7-2-10-7M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6', pokal: 'M7 4h10v6c0 3-2 5-5 5s-5-2-5-5zM7 6H3c0 4 2 5 4 5M17 6h4c0 4-2 5-4 5M12 15v5M8 20h8'
+    zurueck: 'M15 4 7 12l8 8', plus: 'M12 4v16M4 12h16', minus: 'M4 12h16', rein: 'M4 12h11M10 6l6 6-6 6M20 4v16', ziel: 'M12 3v5M12 16v5M3 12h5M16 12h5M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8', person: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4 21c0-4 4-6 8-6s8 2 8 6', regler: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4v6M9 14v6', puls: 'M2 12h5l3-8 4 16 3-8h5', frage: 'M8.5 9a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1.1-1.5 2.3M12 18v1', haken: 'M4 13l5 5L20 6', kreuz: 'M5 5l14 14M19 5L5 19', teilen: 'M12 15V3M7 8l5-5 5 5M5 13v8h14v-8', menue: 'M4 7h16M4 12h16M4 17h16', wort: 'M4 5h16v11H11l-5 4v-4H4z', achtung: 'M12 3 2 20h20zM12 10v5M12 17.5v.5', auge: 'M2 12c3-5 6.5-7 10-7s7 2 10 7c-3 5-6.5 7-10 7s-7-2-10-7M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6', pokal: 'M7 4h10v6c0 3-2 5-5 5s-5-2-5-5zM7 6H3c0 4 2 5 4 5M17 6h4c0 4-2 5-4 5M12 15v5M8 20h8'
   };
   const icon = n => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('class', 'icon'); const p = document.createElementNS(s.namespaceURI, 'path'); p.setAttribute('d', ICON[n]); s.append(p); return s; };
   const zahl = (n, k) => n.toLocaleString('de-DE', { minimumFractionDigits: k || 0, maximumFractionDigits: k || 0 });
@@ -3909,8 +3944,8 @@ var qrcode = function() {
 
   /* ---------- Gespeichertes ---------- */
   const KEY = 'hrml.v1'; let P;
-  const STANDARD = { name: '', farbe: '', muster: 'glatt', hut: 'keiner', augen: 'normal', grad: 'einfach', meteor: 30, lade: 30, theme: 'peppig', ton: true, musik: true, kreuz: 'rechts', eigen: '', einst: EINST, uebung: { grad: 'einfach', bots: 3 } };
-  try { P = Object.assign({}, STANDARD, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { P = Object.assign({}, STANDARD); }
+  const STANDARD = { name: '', farbe: '', muster: 'glatt', hut: 'keiner', augen: 'normal', grad: 'einfach', meteor: 30, lade: 30, theme: 'peppig', ton: true, musik: true, vib: true, kreuz: 'rechts', eigen: '', einst: EINST, uebung: { grad: 'einfach', bots: 3 } };
+  try { const alt = JSON.parse(localStorage.getItem(KEY) || '{}'); P = Object.assign({}, STANDARD, alt); if (!('vib' in alt) && alt.ton === false) P.vib = false; /* bis 2.4 hing Vibration an den Geräuschen */ } catch (e) { P = Object.assign({}, STANDARD); }
   if (!P.farbe) P.farbe = B.FARBEN[Math.floor(Math.random() * 8)].id; if (!B.THEMEN[P.theme]) P.theme = 'peppig'; P.einst = Object.assign({}, EINST, P.einst); P.einst.dauer = HLeitung.minuten(P.einst.dauer); HLeitung.extrasOk(P.einst); P.uebung = Object.assign({}, STANDARD.uebung, P.uebung);
   N.opt.eigen = N.eigenOk(P.eigen) ? P.eigen : ''; let Best; try { Best = BL.pruefen(JSON.parse(localStorage.getItem('hrml.best.v1') || 'null')); } catch (e) { Best = BL.leer(); }
   const bestMerken = () => { try { localStorage.setItem('hrml.best.v1', JSON.stringify(Best)); } catch (e) { } };
@@ -3926,7 +3961,7 @@ var qrcode = function() {
   /* ---------- Fehler, die vorkommen können, mit Lösung ---------- */
   const FRITZ = 'Fritzbox: WLAN → Gastzugang → Haken bei „WLAN-Geräte dürfen untereinander kommunizieren“.';
   const FEHLER = {
-    offline: ['Kein Internet', 'Zum Verbinden braucht HRML kurz Internet. Danach läuft das Spiel direkt im WLAN.', ['Ist das WLAN eingeschaltet und verbunden?', 'Ist der Flugmodus aus?', 'Öffnet eine andere Webseite?']],
+    offline: ['Kein Internet', 'Zum Verbinden braucht HRML kurz Internet. Danach läuft das Spiel direkt im WLAN. Üben gegen den Computer geht auch ganz ohne.', ['Ist das WLAN eingeschaltet und verbunden?', 'Ist der Flugmodus aus?', 'Öffnet eine andere Webseite?']],
     vermittler: ['Vermittler nicht erreichbar', 'Internet scheint da zu sein, aber keiner der Vermittlungsdienste antwortet. Darüber finden sich eure Geräte.', ['VPN oder Werbeblocker kurz ausschalten', 'In einem Schul-, Firmen- oder Hotel-WLAN: einen Handy-Hotspot benutzen', 'Eine Minute warten und erneut versuchen']],
     keinelobby: ['Keine Lobby mit diesem Code', 'Unter diesem Code meldet sich kein Gastgeber.', ['Code vergleichen, er steht groß auf dem Gastgeber-Gerät', 'Der Gastgeber muss die Lobby offen auf dem Bildschirm haben, sein Handy darf nicht gesperrt sein', 'Hat der Gastgeber neu gestartet? Dann gibt es einen neuen Code']],
     keinweg: ['Dieses Netz blockiert die Verbindung', 'Der Gastgeber ist gefunden, aber euer Netz lässt weder die direkte Verbindung noch den Umweg über das Internet zu.', ['Beide in dasselbe normale WLAN gehen, nicht ins Gast-WLAN', 'VPN ausschalten', 'Klappt es nicht: ein Handy macht einen Hotspot auf, alle verbinden sich damit', FRITZ]],
@@ -3976,7 +4011,7 @@ var qrcode = function() {
   function menue() {
     verlassen(); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { }
     const k = (t, u, i, f, kl) => h('button.kachel' + (kl || ''), { onclick: () => { T.fx('tipp'); f(); } }, icon(i), h('span', null, h('b', null, t), u ? h('small', null, u) : null));
-    zeige('menue', h('div.titel', null, h('div.marke', { 'aria-label': 'HRML' }, 'HRML'), h('p', null, 'Snake für alle im selben WLAN')),
+    zeige('menue', h('div.titel', null, h('div.marke', { role: 'img', 'aria-label': 'HRML - harmlos' }, 'HRML', h('span', null, 'harmlos')), h('p', null, 'Snake für alle im selben WLAN')),
       h('nav.kacheln', null, k('Spiel eröffnen', 'Dieses Gerät ist der Gastgeber', 'plus', () => mitName(eroeffnen), '.gross'), k('Beitreten', 'Mit Code oder QR-Code', 'rein', () => mitName(beitreten), '.gross'), k('Üben', 'Allein gegen den Computer', 'ziel', () => mitName(uebungSeite)), k('Meine Schlange', 'Name, Farbe, Aussehen', 'person', () => aussehen(menue)), k('Bestenliste', 'Rekorde und Siege', 'pokal', () => bestenSeite()), k('Zuschauen', 'Für Tablet oder Fernseher', 'auge', () => beitreten('', true)), k('Einstellungen', 'Grafik, Ton, Steuerung', 'regler', () => einstellungen(menue)), k('Verbindungstest', 'Klappt mein WLAN?', 'puls', testSeite), k('So geht’s', 'Regeln in einer Minute', 'frage', hilfe, '.breit')));
     inApp();
   }
@@ -4005,6 +4040,46 @@ var qrcode = function() {
     eis: 'Alle anderen werden langsamer', dreh: 'Beim Führenden wirken die Pfeile umgekehrt', tinte: 'Kleckse verdecken den anderen die Sicht', dieb: 'Klaut dem Führenden einen Punkt', regen: 'Kurz liegen vier Äpfel mehr da', bombe: 'Bleibt hinter dir liegen, explodiert nach 3 Sekunden'
   }, EX_GRUPPEN = [['Für dich selbst', ['schild', 'turbo', 'geist', 'magnet', 'herz', 'doppelt', 'schere', 'sprung']], ['Gegen die anderen', ['eis', 'dreh', 'tinte', 'dieb']], ['Für das ganze Feld', ['regen', 'bombe']]];
   const HAEUFIG = { selten: 'Selten', normal: 'Normal', oft: 'Oft', dauer: 'Dauerregen' };
+  /* ---------- Genaue Beschreibungen, überall aufklappbar. Zahlen kommen aus den Spielregeln. ---------- */
+  const sek = x => zahl(x, x % 1 ? 1 : 0) + ' s', wirkt = a => 'Dauer: ' + sek(R.PU_DAUER[a]) + ', bei kurzer Wirkdauer ' + sek(R.PU_DAUER[a] * R.WIRKUNG.kurz) + ', bei langer ' + sek(R.PU_DAUER[a] * R.WIRKUNG.lang) + '.', felder = t => zahl(R.TPS / t), NUR_GEGNER = 'In Teams trifft es nur die Gegner.', NICHT_SPAET = 'Bei „Letzter Überlebender“ taucht es nach 3 Minuten nicht mehr auf.';
+  const EX_GENAU = {
+    schild: ['Hält genau einen Treffer am Kopf auf: Wand, eigener Körper, andere Schlange oder Meteorit.', 'Danach ist er weg und du bist noch 1,5 s geschützt.', 'Den Körper schützt er nicht. Ein Meteorit kann trotzdem ein Stück abtrennen.', NICHT_SPAET, wirkt('schild')],
+    turbo: [...Object.values(R.GRAD).map(g => g.name + ': ' + felder(R.TURBO[g.schritt]) + ' statt ' + felder(g.schritt) + ' Felder pro Sekunde.'), wirkt('turbo')],
+    geist: ['Du gleitest durch alle Schlangen, auch durch dich selbst. Andere gleiten genauso durch dich.', 'Wände und Meteoriten treffen dich weiterhin.', wirkt('geist')],
+    magnet: ['Äpfel und Extras gehören dir schon, wenn sie höchstens 2 Felder neben deinem Kopf liegen, auch schräg und hinter Wänden.', wirkt('magnet')],
+    herz: ['Gibt ein Leben zurück, aber nie mehr als beim Start: ' + Object.values(R.GRAD).map(g => g.name + ' ' + g.leben).join(', ') + '.', 'Taucht nur auf, wenn jemandem ein Leben fehlt.', NICHT_SPAET],
+    doppelt: ['Jeder Apfel bringt 2 Punkte, im Finale sogar 4.', 'Länger wirst du trotzdem nur um ein Glied je Apfel.', wirkt('doppelt')],
+    schere: ['Deine Schlange wird halb so lang, aber nie kürzer als 3 Glieder.', 'Taucht erst auf, wenn jemand mehr als 6 Glieder hat.'],
+    sprung: ['Du landest möglichst weit weg von anderen Köpfen und von Meteoriten.', 'Danach bist du 1,5 s geschützt. Deine Länge wächst Schritt für Schritt nach.'],
+    eis: ['Alle anderen laufen rund 40 % langsamer.', NUR_GEGNER, wirkt('eis')],
+    dreh: ['Trifft unter den anderen den mit den meisten Punkten.', 'Hoch wird runter, links wird rechts.', NUR_GEGNER, wirkt('dreh')],
+    tinte: ['Die Kleckse liegen nur auf den Bildschirmen der anderen. Das Spiel läuft darunter weiter.', NUR_GEGNER, wirkt('tinte')],
+    dieb: ['Der Punkt kommt von dem mit den meisten Punkten unter den anderen und zählt für dich.', 'Taucht nur auf, wenn es etwas zu klauen gibt.', NUR_GEGNER],
+    regen: ['Die Äpfel sind für alle da und zählen wie der normale.', 'Was am Ende noch liegt, verschwindet.', wirkt('regen')],
+    bombe: ['Sie liegt an deinem Schwanzende und wirkt wie ein Meteorit, mit denselben Wellen.', 'Sie trifft alle, auch dich.']
+  };
+  const nachschub = k => { const [a, b] = R.HAEUFIG[k]; return HAEUFIG[k] + ' alle ' + zahl(a, a % 1 ? 1 : 0) + ' bis ' + zahl(a + b) + ' s'; };
+  const GENAU = {
+    punkte: ['Rundenzeit: 1 bis 10 Minuten, in ganzen Minuten.', 'Bei gleich vielen Punkten gewinnt, wer seltener ohne Leben war, danach, wer mehr Leben übrig hat.', 'Ohne Leben setzt du 30 s aus. Danach startest du mit 4 Gliedern und allen Leben neu, deine Punkte bleiben.', 'Endet die Runde vorher, bleibst du draußen.'],
+    ueberleben: ['Kein Zeitlimit. Wer keine Leben mehr hat, ist für diese Runde raus.', 'Punkte entscheiden nur, wenn zwei gleichzeitig ausscheiden.', 'Nach einer Minute kommen Meteoriten immer schneller, etwa doppelt so oft pro weiterer Minute.', 'Es braucht mindestens zwei Schlangen, Computer-Gegner zählen mit.'],
+    turnier: ['Aus: Jede Runde steht für sich. Mit „Revanche“ spielt ihr weiter, so oft ihr wollt.', '3 oder 5 Runden: Nach jeder Runde gibt es Turnierpunkte, und zwar 5, 3, 2 und 1 für die Plätze 1 bis 4.', 'In Teams bekommt jeder im Siegerteam 3 Turnierpunkte.', 'Jede Runde läuft auf einer anderen Karte, los geht es mit der gewählten.', 'Bei Gleichstand zählen alle Punkte aus den Runden zusammen.'],
+    computer: [...Object.entries(R.BOT).map(([k, b]) => R.GRAD[k].name + ': ' + (b.denk ? 'überlegt rund ' + sek(b.denk) + ' nach jedem neuen Apfel' : 'reagiert sofort') + (b.rand ? ' und nutzt Abkürzungen über Rand und Portale.' : ' und nutzt keine Abkürzung über den Rand.')), 'Sie haben dieselben Leben und dasselbe Tempo wie Menschen auf dieser Stufe.', 'Bis zu fünf sind möglich, zusammen höchstens sechs Schlangen. Kommt ein Mensch dazu und es ist voll, macht einer Platz.'],
+    teams: ['Die Punkte beider Teams werden zusammengezählt.', 'Läufst du in jemanden aus deinem Team, wirst du nur abgelenkt.', 'Eigene Meteoriten und Bomben treffen auch das eigene Team.'],
+    chaos: ['Punktejagd: Bis zum Ende der Runde kommen sie fünfmal so oft wie am Anfang.', 'Letzter Überlebender: Alle 45 s doppelt so oft.'],
+    finale: ['Jeder Apfel zählt 2 Punkte, mit dem Extra „Doppelt“ sogar 4.', 'Nur bei Punktejagd. Die Musik wird schneller.'],
+    rache: ['Gilt während der 30 s Pause und, wenn du bei „Letzter Überlebender“ ausgeschieden bist.', 'Deine Meteoriten-Taste lädt dabei normal weiter.'],
+    voraus: ['Der blasse Apfel zählt noch nicht. Er wird echt, sobald der aktuelle gefressen ist.', 'Liegt dann eine Schlange darauf, rückt er auf das nächste freie Feld.', 'Computer-Gegner nutzen die Vorschau nicht.'],
+    extras: ['Ein Extra liegt ' + sek(R.PU_LIEGT / R.TPS) + ' da, dann verschwindet es. Einsammeln genügt, es wirkt sofort.', 'Nachschub: ' + Object.keys(HAEUFIG).map(nachschub).join(', ') + '.', 'Dasselbe Extra liegt nie zweimal gleichzeitig.', 'Aufholhilfe: Gut jedes zweite Extra taucht in der Nähe von dem auf, der die wenigsten Punkte hat.'],
+    meteor: ['Vom Ziel bis zum Einschlag vergehen 3 s. Danach läuft jede Sekunde ein Ring weiter nach außen, bis 3 Felder weit.', 'Am Kopf kostet er ein Leben, am Körper fällt alles hinter der Stelle ab. Deine Punkte bleiben.', 'Wie oft sie kommen, wünscht sich jeder in der Lobby, 10 bis 60 s. Es gilt der Durchschnitt.'],
+    eigen: ['Tippe die volle Taste an, dann hast du 3 s Zeit für ein Ziel. Ohne Ziel schlägt er irgendwo ein.', 'Die Ladezeit wünscht sich jeder in der Lobby, 15 bis 60 s. Es gilt der Durchschnitt.', 'Er trifft jeden, auch dich.'],
+    leben: ['Wand oder eigener Körper: ein Leben weg, du wirst zufällig zur Seite abgelenkt.', 'Fremder Körper: ein Leben weg und 3 s gelähmt.', 'Kopf an Kopf: Beide verlieren ein Leben und sind 5 s gelähmt.', 'Gelähmt und 1,5 s nach jedem Verlust bist du geschützt, dann blinkst du.']
+  };
+  /* Plus-Knopf: klappt eine Liste auf. auf = ganze Zeile zum Antippen, mitPlus = Zeile mit eigener Funktion (Schalter) und Plus daneben */
+  const liste = p => h('ul.mehr', { hidden: true }, p.map(x => h('li', null, x.replace(/(\d) s\b/g, '$1\u00a0s'))));      /* Zahl und s nicht trennen */
+  const klapp = (k, l, i) => { T.fx('tipp'); l.hidden = !l.hidden; k.setAttribute('aria-expanded', String(!l.hidden)); i.replaceChildren(icon(l.hidden ? 'plus' : 'minus')); };
+  function auf(titel, kurz, punkte, bild) { const l = liste(punkte), i = h('span.pm', null, icon('plus')), k = h('button.aufk', { 'aria-expanded': 'false', onclick: () => klapp(k, l, i) }, bild, h('span', null, h('b', null, titel), kurz ? h('small', null, kurz) : null), i); return h('div.auf', null, k, l); }
+  function mitPlus(e, titel, punkte) { const l = liste(punkte), k = h('button.pm', { 'aria-label': 'Mehr zu ' + titel, 'aria-expanded': 'false', onclick: () => klapp(k, l, k) }, icon('plus')); return h('div.mitplus', null, e, k, l); }
+  const genauer = k => auf('Genauer erklärt', '', GENAU[k]);
   const extrasText = e => { const n = e.extras.length, aus = R.PU.filter(a => !e.extras.includes(a)), namen = l => l.map(a => B.PU_NAME[a]).join(', '); return !n ? 'aus' : (!aus.length ? 'alle ' + n : n <= 4 ? 'nur ' + namen(e.extras) : aus.length <= 4 ? 'alle außer ' + namen(aus) : n + ' von ' + R.PU.length) + ' · ' + HAEUFIG[e.haeufig].toLowerCase(); };
   /* Knopf mit Kurzfassung, öffnet die ganze Auswahl. e = Einstellungen, s = speichern */
   function extrasKnopf(e, s) {
@@ -4013,13 +4088,14 @@ var qrcode = function() {
   function extrasDialog(e, s, danach) {
     const teile = {}, setz = i => { Object.assign(e, i); s(i); danach(); zeig(); }, schnell = wahl([['alle', 'Alle'], ['standard', 'Empfohlen'], ['nett', 'Nur nette'], ['keine', 'Keine']], '', x => setz({ extras: ({ alle: R.PU, standard: R.PU_STANDARD, nett: R.PU_NETT, keine: [] })[x].slice() }), { klein: 1, name: 'Schnellwahl' });
     const zeig = () => { for (const a of R.PU) teile[a].setz(e.extras.includes(a)); const g = l => l.length === e.extras.length && l.every(a => e.extras.includes(a)); schnell.setz(g(R.PU) ? 'alle' : g(R.PU_STANDARD) ? 'standard' : g(R.PU_NETT) ? 'nett' : g([]) ? 'keine' : ''); };
-    const reihe = a => { const c = h('canvas', { width: '72', height: '72' }); B.extraBild(c, a); const b = teile[a] = schalter(B.PU_NAME[a], EX[a], e.extras.includes(a), x => setz({ extras: R.PU.filter(y => y === a ? x : e.extras.includes(y)) })); b.prepend(c); return b; };
-    dialogE.replaceChildren(h('div.kasten.extras', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Extras einstellen' }, h('h2', null, 'Extras'), schnell, h('h3', null, 'Wie oft'), wahl(Object.entries(HAEUFIG), e.haeufig, x => setz({ haeufig: x }), { klein: 1, name: 'Häufigkeit' }), regler('Gleichzeitig auf dem Feld', 1, 5, 1, e.menge, String, (x, f) => f && setz({ menge: x })), h('h3', null, 'Wirkdauer'), wahl([['kurz', 'Kurz'], ['normal', 'Normal'], ['lang', 'Lang']], e.wirkung, x => setz({ wirkung: x }), { klein: 1, name: 'Wirkdauer' }), schalter('Aufholhilfe', 'Extras tauchen öfter in der Nähe von dem auf, der hinten liegt', e.aufholen, x => setz({ aufholen: x })), EX_GRUPPEN.map(([t, l]) => [h('h3', null, t), l.map(reihe)]).flat(2), h('div.exfuss', null, h('button.knopf.haupt.voll', { onclick: dialogZu }, 'Fertig')))); zeig(); dialogE.hidden = false; dialogE.scrollTop = 0;
+    const reihe = a => { const c = h('canvas', { width: '72', height: '72' }); B.extraBild(c, a); const b = teile[a] = schalter(B.PU_NAME[a], EX[a], e.extras.includes(a), x => setz({ extras: R.PU.filter(y => y === a ? x : e.extras.includes(y)) })); b.prepend(c); return mitPlus(b, B.PU_NAME[a], EX_GENAU[a]); };
+    dialogE.replaceChildren(h('div.kasten.extras', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Extras einstellen' }, h('h2', null, 'Extras'), schnell, genauer('extras'), h('h3', null, 'Wie oft'), wahl(Object.entries(HAEUFIG), e.haeufig, x => setz({ haeufig: x }), { klein: 1, name: 'Häufigkeit' }), regler('Gleichzeitig auf dem Feld', 1, 5, 1, e.menge, String, (x, f) => f && setz({ menge: x })), h('h3', null, 'Wirkdauer'), wahl([['kurz', 'Kurz'], ['normal', 'Normal'], ['lang', 'Lang']], e.wirkung, x => setz({ wirkung: x }), { klein: 1, name: 'Wirkdauer' }), schalter('Aufholhilfe', 'Extras tauchen öfter in der Nähe von dem auf, der hinten liegt', e.aufholen, x => setz({ aufholen: x })), EX_GRUPPEN.map(([t, l]) => [h('h3', null, t), l.map(reihe)]).flat(2), h('div.exfuss', null, h('button.knopf.haupt.voll', { onclick: dialogZu }, 'Fertig')))); zeig(); dialogE.hidden = false; dialogE.scrollTop = 0;
   }
+  const voraus = (w, f) => mitPlus(schalter('Nächster Apfel', 'Blass zu sehen, bevor er dran ist. So kannst du früher planen', w, f), 'Nächster Apfel', GENAU.voraus);
   const extrasEigen = () => extrasKnopf(P.einst, i => { merken(); if (S.SL && !S.uebung) S.SL.einstellen(i); });
   /* ---------- Einstellungen ---------- */
   function einstellungen(zurueck) {
-    zeige('einstellungen', kopf('Einstellungen', zurueck), abschnitt('Runden, die du eröffnest', dauerRegler(P.einst.dauer, x => { P.einst.dauer = x; merken(); if (S.SL && !S.uebung) S.SL.einstellen({ dauer: x }); }), extrasEigen(), h('p.hinweis', null, 'Gilt auch beim Üben. In der Lobby kannst du beides für jede Runde ändern.')), abschnitt('Grafik auf diesem Gerät', wahl(Object.entries(B.THEMEN), P.theme, x => { P.theme = x; merken(); }, { name: 'Grafik' }), h('p.hinweis', null, 'Jeder kann seine eigene Grafik wählen, das Spiel ist dasselbe.')), abschnitt('Ton', schalter('Geräusche', '', P.ton, x => { P.ton = x; merken(); T.setze(P.ton, P.musik); }), schalter('Musik', '', P.musik, x => { P.musik = x; merken(); T.setze(P.ton, P.musik); })), abschnitt('Steuerung', wahl([['links', 'Kreuz links', 'Meteorit rechts'], ['rechts', 'Kreuz rechts', 'Meteorit links']], P.kreuz, x => { P.kreuz = x; merken(); }, { name: 'Steuerkreuz' })), eigenTeil());
+    zeige('einstellungen', kopf('Einstellungen', zurueck), abschnitt('Runden, die du eröffnest', dauerRegler(P.einst.dauer, x => { P.einst.dauer = x; merken(); if (S.SL && !S.uebung) S.SL.einstellen({ dauer: x }); }), extrasEigen(), h('p.hinweis', null, 'Gilt auch beim Üben. In der Lobby kannst du beides für jede Runde ändern.')), abschnitt('Grafik auf diesem Gerät', wahl(Object.entries(B.THEMEN), P.theme, x => { P.theme = x; merken(); }, { name: 'Grafik' }), h('p.hinweis', null, 'Jeder kann seine eigene Grafik wählen, das Spiel ist dasselbe.')), abschnitt(navigator.vibrate ? 'Ton und Vibration' : 'Ton', schalter('Geräusche', '', P.ton, x => { P.ton = x; merken(); T.setze(P.ton, P.musik); }), schalter('Musik', '', P.musik, x => { P.musik = x; merken(); T.setze(P.ton, P.musik); }), vibSchalter()), abschnitt('Steuerung', wahl([['links', 'Kreuz links', 'Meteorit rechts'], ['rechts', 'Kreuz rechts', 'Meteorit links']], P.kreuz, x => { P.kreuz = x; merken(); }, { name: 'Steuerkreuz' })), eigenTeil());
   }
   function eigenTeil() {
     const i = h('input.eingabe', { type: 'text', maxlength: '110', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', inputmode: 'url', placeholder: 'name.beispiel.ts.net:10000', 'aria-label': 'Adresse des eigenen Vermittlers' }), er = h('p.feldfehler', { 'aria-live': 'polite' }); i.value = P.eigen;
@@ -4036,13 +4112,20 @@ var qrcode = function() {
   }
   /* ---------- Regeln ---------- */
   function hilfe() {
-    const z = (t, d) => h('div.regel', null, h('b', null, t), h('p', null, d));
-    zeige('hilfe', kopf('So geht’s', menue), abschnitt('Ziel', z('Punkte sammeln', 'Es gibt immer nur einen Apfel. Jeder Apfel bringt einen Punkt und macht dich länger. Wer am Ende die meisten Punkte hat, gewinnt.')), abschnitt('Leben verlieren', z('Wand oder eigener Körper', 'Ein Leben weg, du wirst zur Seite abgelenkt.'), z('Fremder Körper', 'Ein Leben weg und 3 Sekunden gelähmt.'), z('Kopf an Kopf', 'Beide verlieren ein Leben und sind 5 Sekunden gelähmt.'), z('Danach', 'Du blinkst kurz und bist geschützt.'), z('Keine Leben mehr', 'Nach 30 Sekunden bist du wieder dabei, mit allen Leben und deinen Punkten. Nur bei „Letzter Überlebender“ bleibst du draußen.')), abschnitt('Karten', z('Portale', 'Hinein in ein Portal, heraus beim Partner in derselben Farbe. Die Richtung bleibt.'), z('Offener Rand', 'Bei Durchlauf und Inseln kommst du auf der anderen Seite wieder herein.')), abschnitt('Zuschauen', z('Tablet oder Fernseher', 'Hauptmenü, Zuschauen, Code eingeben. Das Gerät zeigt das Spiel groß und belegt keinen Spielerplatz.')), abschnitt('Meteoriten', z('Warnung', 'Rote Felder zeigen, wo es einschlägt. Einfach 3 Sekunden vorher, Mittel 2, Schwer 1.'), z('Einschlag', 'Eine Welle läuft in vier Stufen nach außen. Am Kopf kostet sie ein Leben, am Körper fällt alles hinter der Stelle ab.'), z('Eigener Meteorit', 'Ist die Taste voll, tippe sie an und dann innerhalb von 3 Sekunden auf das Ziel. Ohne Ziel schlägt er irgendwo ein. Er trifft auch dich.')), abschnitt('Schwierigkeit', h('table', null, h('tr', null, h('th'), h('th', null, 'Leben'), h('th', null, 'Tempo'), h('th', null, 'Warnung')), Object.values(R.GRAD).map(g => h('tr', null, h('th', null, g.name), h('td', null, g.leben), h('td', null, { 6: 'langsam', 4: 'mittel', 3: 'schnell' }[g.schritt]), h('td', null, g.warn + ' s'))))), abschnitt('Extras', h('p.hinweis', null, 'Einfach einsammeln, sie wirken sofort. Der Gastgeber legt fest, welche auftauchen.'), R.PU.map(a => { const c = h('canvas', { width: '72', height: '72' }), r = z(B.PU_NAME[a], EX[a] + '.'); B.extraBild(c, a); r.classList.add('mitbild'); r.prepend(c); return r; })), h('p.hinweis', null, 'Steuerung: Pfeil antippen, die Schlange biegt sofort ab. Umdrehen auf der Stelle geht nicht. Ob das Kreuz links oder rechts liegt, wählst du in den Einstellungen. Am Rechner Pfeiltasten und Leertaste.'));
+    const exbild = a => { const c = h('canvas', { width: '72', height: '72' }); B.extraBild(c, a); return c; };
+    zeige('hilfe', kopf('So geht’s', menue), h('p.hinweis.warn', null, 'Das Wichtigste steht gleich da. Mit dem Plus klappst du die Einzelheiten auf.'),
+      abschnitt('Grundregeln', auf('Äpfel sammeln', 'Jeder Apfel bringt einen Punkt und macht dich länger.', ['Es zählt immer nur ein Apfel. Ist er weg, erscheint sofort der nächste.', 'Mehr gibt es nur durch das Extra „Apfelregen“.']), auf('Leben verlieren', 'Stößt du irgendwo an, kostet das ein Leben.', GENAU.leben), auf('Keine Leben mehr', 'Nach 30 s bist du wieder dabei.', ['Du startest mit 4 Gliedern und allen Leben, deine Punkte bleiben.', 'Bei „Letzter Überlebender“ bleibst du draußen, genauso, wenn die Runde vorher endet.']), auf('Steuerung', 'Pfeil antippen, die Schlange biegt sofort ab.', ['Umdrehen auf der Stelle geht nicht.', 'Ob das Kreuz links oder rechts liegt, wählst du in den Einstellungen.', 'Am Rechner: Pfeiltasten, Leertaste für den Meteoriten.'])),
+      abschnitt('Schwierigkeit', h('p.hinweis', { style: 'margin:0 0 8px' }, 'Jeder wählt für sich, alle spielen zusammen.'), h('table', null, h('tr', null, h('th'), h('th', null, 'Leben'), h('th', null, 'Felder je s'), h('th', null, 'Warnung')), Object.values(R.GRAD).map(g => h('tr', null, h('th', null, g.name), h('td', null, g.leben), h('td', null, felder(g.schritt)), h('td', null, g.warn + ' s')))), auf('Computer-Gegner', 'Bis zu fünf, jeder mit eigener Stufe.', GENAU.computer)),
+      abschnitt('Runden und Modi', auf('Punktejagd', 'Meiste Punkte nach Ablauf der Zeit.', GENAU.punkte), auf('Letzter Überlebender', 'Ohne Zeitlimit, wer raus ist, bleibt raus.', GENAU.ueberleben), auf('Turnier', '3 oder 5 Runden mit Gesamtwertung.', GENAU.turnier), auf('Teams', 'Rot gegen Blau.', GENAU.teams), auf('Finale', 'In den letzten 30 s zählen Punkte doppelt.', GENAU.finale), auf('Rache', 'Ohne Leben weiter Meteoriten abfeuern.', GENAU.rache), auf('Nächster Apfel', 'Blass zu sehen, bevor er dran ist.', GENAU.voraus)),
+      abschnitt('Meteoriten', auf('Einschläge', 'Rote Felder warnen dich. Einfach 3 s vorher, Mittel 2, Schwer 1.', GENAU.meteor), auf('Eigener Meteorit', 'Ist die Taste voll, darfst du selbst einen werfen.', GENAU.eigen), auf('Meteoriten-Chaos', 'Einschläge werden immer häufiger.', GENAU.chaos)),
+      abschnitt('Extras', auf('Wie Extras funktionieren', 'Einsammeln, wirkt sofort. Der Gastgeber legt fest, welche auftauchen.', GENAU.extras)), ...EX_GRUPPEN.map(([n, l]) => abschnitt(n, l.map(a => auf(B.PU_NAME[a], EX[a] + '.', EX_GENAU[a], exbild(a))))),
+      abschnitt('Karten', auf('Offener Rand', 'Durchlauf und Inseln: rechts raus, links rein.', ['Durchlauf ist ganz frei, bei Inseln liegen einzelne Blöcke im Weg.']), auf('Mit Umrandung', 'Rand, Labyrinth, Kreuz, Arena und Portale: am Rand prallst du ab.', ['Rand: freies Feld.', 'Labyrinth: Wände in der Mitte.', 'Kreuz: vier Räume mit Durchgängen in der Mitte und außen.', 'Arena: ein Ring mit vier Toren.']), auf('Portale', 'Hinein und beim Partner in derselben Farbe heraus.', ['Die Richtung bleibt gleich.', 'Eine Trennwand teilt das Feld. Durch die Portale kommst du am schnellsten hinüber.'])),
+      abschnitt('Zuschauen', auf('Tablet oder Laptop', 'Hauptmenü, Zuschauen, Code eingeben.', ['Das Gerät zeigt das Spiel groß und belegt keinen Spielerplatz.', 'Bis zu vier Geräte können zuschauen.'])));
   }
 
   /* ---------- Üben ---------- */
   function uebungSeite() {
-    verlassen(); const u = P.uebung; zeige('ueben', kopf('Üben', menue), abschnitt('Dein Grad', gradWahl(u.grad, x => { u.grad = x; merken(); })), abschnitt('Gegner', regler('Computer-Schlangen', 0, 5, 1, u.bots, x => x ? String(x) : 'Keine', x => { u.bots = x; merken(); }), wahl(Object.entries(R.GRAD).map(([k, g]) => [k, g.name]), P.einst.botgrad, x => { P.einst.botgrad = x; merken(); }, { klein: 1, name: 'Stärke der Gegner' })), abschnitt('Karte', kartenWahl(P.einst.karte, x => { P.einst.karte = x; merken(); })), abschnitt('Zeit', dauerRegler(P.einst.dauer, x => { P.einst.dauer = x; merken(); })), abschnitt('Extras', extrasEigen()), h('div.fuss', null, h('button.knopf.haupt.voll', { onclick: () => uebungStart() }, 'Loslegen')));
+    verlassen(); const u = P.uebung; zeige('ueben', kopf('Üben', menue), abschnitt('Dein Grad', gradWahl(u.grad, x => { u.grad = x; merken(); })), abschnitt('Gegner', regler('Computer-Schlangen', 0, 5, 1, u.bots, x => x ? String(x) : 'Keine', x => { u.bots = x; merken(); }), wahl(Object.entries(R.GRAD).map(([k, g]) => [k, g.name]), P.einst.botgrad, x => { P.einst.botgrad = x; merken(); }, { klein: 1, name: 'Stärke der Gegner' })), abschnitt('Karte', kartenWahl(P.einst.karte, x => { P.einst.karte = x; merken(); })), abschnitt('Zeit', dauerRegler(P.einst.dauer, x => { P.einst.dauer = x; merken(); })), abschnitt('Extras', extrasEigen()), abschnitt('Hilfe', voraus(P.einst.voraus, x => { P.einst.voraus = x; merken(); })), h('div.fuss', null, h('button.knopf.haupt.voll', { onclick: () => uebungStart() }, 'Loslegen')));
   }
   function uebungStart() { const u = P.uebung; T.wecken(); S.uebung = true; S.rolle = 'gast'; const e = Object.assign({}, P.einst, { bots: u.bots, modus: 'punkte', teams: false, turnier: 0 }); S.SL = new Spielleiter({ id: MEINID, ich: Object.assign(ichInfo(), { grad: u.grad }), einst: e }); hoere(S.SL); S.SL.starten(); S.SL.infoWeiter(); }
   const gradWahl = (w, f) => wahl(Object.entries(R.GRAD).map(([k, g]) => [k, g.name, g.leben + ' Leben\n' + { 6: 'langsam', 4: 'mittelschnell', 3: 'schnell' }[g.schritt] + '\n' + g.warn + ' s Warnung']), w, f, { name: 'Schwierigkeit' });
@@ -4124,7 +4207,7 @@ var qrcode = function() {
   let SB = null;
   function schauLobby() {
     const L = S.L, qr = h('canvas.qr', { role: 'img', 'aria-label': 'QR-Code zum Mitspielen' }); qrMalen(qr, adresse(L.code)); SB = { liste: h('ul.spieler'), info: h('dl.uebersicht'), hin: h('p.hinweis') };
-    zeige('schau', h('div.schaukopf', null, h('div.marke', null, 'HRML'), h('button.knopf', { onclick: () => einstellungen(() => { S.seite = ''; schauL(S.L); }) }, icon('regler'), 'Einstellungen'), h('button.knopf', { onclick: menue }, 'Verlassen')), h('div.schaugitter', null, h('section.abschnitt.mitmachen', null, h('h2', null, 'Mitspielen'), qr, h('strong.code', null, L.code), h('p.hinweis', null, 'Mit der Handy-Kamera scannen')), h('div', null, abschnitt('Wer ist dabei', SB.liste, SB.hin), abschnitt('Nächste Runde', SB.info))));
+    zeige('schau', h('div.schaukopf', null, h('div.marke', { role: 'img', 'aria-label': 'HRML - harmlos' }, 'HRML', h('span', null, 'harmlos')), h('button.knopf', { onclick: () => einstellungen(() => { S.seite = ''; schauL(S.L); }) }, icon('regler'), 'Einstellungen'), h('button.knopf', { onclick: menue }, 'Verlassen')), h('div.schaugitter', null, h('section.abschnitt.mitmachen', null, h('h2', null, 'Mitspielen'), qr, h('strong.code', null, L.code), h('p.hinweis', null, 'Mit der Handy-Kamera scannen')), h('div', null, abschnitt('Wer ist dabei', SB.liste, SB.hin), abschnitt('Nächste Runde', SB.info))));
   }
   function schauNeu() {
     if (!SB || S.seite !== 'schau') return; const L = S.L; SB.liste.replaceChildren(...L.spieler.map(p => h('li' + (p.da ? '' : '.fort'), { style: '--f:' + B.farbe(p.farbe, 'peppig') }, portrait(p), h('div', null, h('b', null, p.name)), gradMarke(p.grad), h('span.bereit' + (p.bereit ? '.ja' : ''), null, p.bereit ? icon('haken') : p.id === L.host ? '' : '…'))));
@@ -4148,27 +4231,29 @@ var qrcode = function() {
     LB.verm = h('p.hinweis.warn', { hidden: true }); LB.hin = h('div.netzhinweis', { hidden: true }); LB.liste = h('ul.spieler'); LB.anspo = h('p.ansporn', { hidden: true, 'aria-live': 'polite' }); LB.fuss = h('div.fuss');
     LB.schnitt = h('p.hinweis'); LB.team = abschnitt('Dein Team', LB.teamw = wahl([[0, 'Team Rot'], [1, 'Team Blau']], ich.team, x => aendern({ team: +x }), { name: 'Team' }));
     let tw = 0; const sp = (k, x, fertig) => { P[k] = x; clearTimeout(tw); tw = setTimeout(() => aendern({ [k]: x }), fertig ? 0 : 150); if (fertig) merken(); };
-    const qr = h('canvas.qr', { 'aria-label': 'QR-Code zum Beitreten', role: 'img' }); if (gast) { qrMalen(qr, adresse(L.code)); qr.addEventListener('click', () => { const b = h('canvas.qrgross'); qrMalen(b, adresse(L.code)); dialogE.replaceChildren(h('div.kasten.qrkasten', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'QR-Code groß', onclick: dialogZu }, b, h('strong.code', null, L.code), h('button.knopf.haupt.voll', null, 'Schließen'))); dialogE.hidden = false; }); } const teil = async () => { const d = { title: 'HRML', text: 'Spiel mit! Code: ' + L.code, url: adresse(L.code) }; if (navigator.share) { try { await navigator.share(d); } catch (e) { } } else kopiere(d.url); };
-    const einladung = h('section.einladung', null, gast ? qr : null, h('div', null, h('small', null, 'Code'), h('strong.code', null, L.code), h('p', null, gast ? 'Mit der Handy-Kamera scannen oder den Code eingeben. Antippen vergrößert.' : 'Damit können noch andere dazukommen.'), h('button.knopf', { onclick: teil }, icon('teilen'), 'Link teilen')));
+    const qr = h('canvas.qr', { 'aria-label': 'QR-Code zum Beitreten', role: 'img' }); { qrMalen(qr, adresse(L.code)); qr.addEventListener('click', () => { const b = h('canvas.qrgross'); qrMalen(b, adresse(L.code)); dialogE.replaceChildren(h('div.kasten.qrkasten', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'QR-Code groß', onclick: dialogZu }, b, h('strong.code', null, L.code), h('button.knopf.haupt.voll', null, 'Schließen'))); dialogE.hidden = false; }); } const teil = async () => { const d = { title: 'HRML - harmlos', text: 'Spiel mit! Code: ' + L.code, url: adresse(L.code) }; if (navigator.share) { try { await navigator.share(d); } catch (e) { } } else kopiere(d.url); };
+    const einladung = h('section.einladung', null, qr, h('div', null, h('small', null, 'Code'), h('strong.code', null, L.code), h('p', null, 'Mit der Handy-Kamera scannen oder den Code eingeben. Antippen vergrößert.'), h('button.knopf', { onclick: teil }, icon('teilen'), 'Link teilen')));
     LB.runde = gast ? rundeWahl(L) : h('dl.uebersicht');
-    zeige('lobby', kopf('Lobby', gehen), LB.verm, LB.hin, einladung, abschnitt('Wer ist dabei', LB.liste, LB.zs = h('p.hinweis', { hidden: true })), abschnitt('Deine Schwierigkeit', LB.grad = gradWahl(ich.grad || P.grad, x => { P.grad = x; merken(); aendern({ grad: x }); }), LB.anspo), LB.team, abschnitt('Deine Wünsche', regler('Meteoriten alle', 10, 60, 1, P.meteor, x => x + ' s', (x, f) => sp('meteor', x, f)), regler('Eigener Meteorit lädt', 15, 60, 1, P.lade, x => x + ' s', (x, f) => sp('lade', x, f)), LB.schnitt), abschnitt(gast ? 'Runde einstellen' : 'Runde', LB.runde), abschnitt('Mehr', h('div.knoepfe.links', null, h('button.knopf', { onclick: () => aussehen(lobby) }, icon('person'), 'Meine Schlange'), h('button.knopf', { onclick: () => einstellungen(lobby) }, icon('regler'), 'Einstellungen'))), LB.fuss); lobbyNeu(); lobbyHinweis();
+    zeige('lobby', kopf('Lobby', gehen), LB.verm, LB.hin, einladung, abschnitt('Wer ist dabei', LB.liste, LB.botplus = gast ? h('button.knopf.voll.botplus', { onclick: () => { T.fx('tipp'); S.SL.botDazu(); botMerken(); } }, icon('plus'), 'Computer-Gegner dazu') : null, LB.bothin = h('p.hinweis', { hidden: true }, 'Tippe beim Computer auf die Stufe, um sie zu ändern.'), LB.zs = h('p.hinweis', { hidden: true })), abschnitt('Deine Schwierigkeit', LB.grad = gradWahl(ich.grad || P.grad, x => { P.grad = x; merken(); aendern({ grad: x }); }), LB.anspo), LB.team, abschnitt('Deine Wünsche', regler('Meteoriten alle', 10, 60, 1, P.meteor, x => x + ' s', (x, f) => sp('meteor', x, f)), regler('Eigener Meteorit lädt', 15, 60, 1, P.lade, x => x + ' s', (x, f) => sp('lade', x, f)), LB.schnitt), abschnitt(gast ? 'Runde einstellen' : 'Runde', LB.runde), abschnitt('Mehr', h('div.knoepfe.links', null, h('button.knopf', { onclick: () => aussehen(lobby) }, icon('person'), 'Meine Schlange'), h('button.knopf', { onclick: () => einstellungen(lobby) }, icon('regler'), 'Einstellungen'))), LB.fuss); lobbyNeu(); lobbyHinweis();
   }
   function rundeWahl(L) {
-    const e = L.einst, s = i => { Object.assign(P.einst, i); merken(); S.SL.einstellen(i); }; let tw = 0; const zt = dauerRegler(e.dauer, (x, f) => { clearTimeout(tw); tw = setTimeout(() => s({ dauer: x }), f ? 0 : 150); }), fin = schalter('Finale', 'In den letzten 30 Sekunden zählen Punkte doppelt', e.finale, x => s({ finale: x })); const sicht = m => { zt.hidden = fin.hidden = m !== 'punkte'; }; sicht(e.modus);
-    return h('div.stapel', null, h('h3', null, 'Karte'), kartenWahl(e.karte, x => s({ karte: x })), h('h3', null, 'Modus'), wahl([['punkte', 'Punktejagd', 'Meiste Punkte nach Ablauf der Zeit'], ['ueberleben', 'Letzter Überlebender', 'Ohne Zeitlimit. Wer raus ist, bleibt raus']], e.modus, x => { sicht(x); s({ modus: x }); }, { name: 'Modus' }), zt, h('h3', null, 'Turnier'), wahl([[0, 'Aus'], [3, '3 Runden'], [5, '5 Runden']], e.turnier, x => s({ turnier: +x }), { klein: 1, name: 'Turnier' }), h('h3', null, 'Computer-Gegner'), LB.botr = regler('Anzahl', 0, 5, 1, e.bots, x => x ? String(x) : 'Keine', (x, f) => f && s({ bots: x })), wahl(Object.entries(R.GRAD).map(([k, g]) => [k, g.name]), e.botgrad, x => s({ botgrad: x }), { klein: 1, name: 'Stärke' }), h('h3', null, 'Extras'), extrasKnopf(e, s), h('h3', null, 'Optionen'), schalter('Teams', 'Rot gegen Blau, Punkte zählen zusammen', e.teams, x => s({ teams: x })), schalter('Meteoriten-Chaos', 'Einschläge werden immer häufiger', e.chaos, x => s({ chaos: x })), fin, schalter('Rache', 'Wer keine Leben hat, darf weiter Meteoriten abfeuern', e.rache, x => s({ rache: x })));
+    const e = L.einst, s = i => { Object.assign(P.einst, i); merken(); S.SL.einstellen(i); }; let tw = 0; const zt = dauerRegler(e.dauer, (x, f) => { clearTimeout(tw); tw = setTimeout(() => s({ dauer: x }), f ? 0 : 150); }), fin = mitPlus(schalter('Finale', 'In den letzten 30 Sekunden zählen Punkte doppelt', e.finale, x => s({ finale: x })), 'Finale', GENAU.finale), mo = [genauer('punkte'), genauer('ueberleben')]; const sicht = m => { zt.hidden = fin.hidden = mo[0].hidden = m !== 'punkte'; mo[1].hidden = m === 'punkte'; }; sicht(e.modus);
+    return h('div.stapel', null, h('h3', null, 'Karte'), kartenWahl(e.karte, x => s({ karte: x })), h('h3', null, 'Modus'), wahl([['punkte', 'Punktejagd', 'Meiste Punkte nach Ablauf der Zeit'], ['ueberleben', 'Letzter Überlebender', 'Ohne Zeitlimit. Wer raus ist, bleibt raus']], e.modus, x => { sicht(x); s({ modus: x }); }, { name: 'Modus' }), mo, zt, h('h3', null, 'Turnier'), wahl([[0, 'Aus'], [3, '3 Runden'], [5, '5 Runden']], e.turnier, x => s({ turnier: +x }), { klein: 1, name: 'Turnier' }), genauer('turnier'), h('h3', null, 'Computer-Gegner'), LB.botr = regler('Anzahl', 0, 5, 1, e.bots, x => x ? String(x) : 'Keine', (x, f) => f && s({ bots: x })), h('p.hinweis', { style: 'margin:4px 0 0' }, 'Stufe für alle. Einzeln änderst du sie oben bei „Wer ist dabei“.'), LB.botw = wahl(Object.entries(R.GRAD).map(([k, g]) => [k, g.name]), e.botgrad, x => s({ botgrad: x }), { klein: 1, name: 'Stärke' }), genauer('computer'), h('h3', null, 'Extras'), extrasKnopf(e, s), h('h3', null, 'Optionen'), mitPlus(schalter('Teams', 'Rot gegen Blau, Punkte zählen zusammen', e.teams, x => s({ teams: x })), 'Teams', GENAU.teams), mitPlus(schalter('Meteoriten-Chaos', 'Einschläge werden immer häufiger', e.chaos, x => s({ chaos: x })), 'Meteoriten-Chaos', GENAU.chaos), voraus(e.voraus, x => s({ voraus: x })), fin, mitPlus(schalter('Rache', 'Wer keine Leben hat, darf weiter Meteoriten abfeuern', e.rache, x => s({ rache: x })), 'Rache', GENAU.rache));
   }
-  const rundeInfo = (L, c) => { const m = L.spieler.filter(p => !p.bot && p.da), e = c || L.einst; return [['Karte', R.KARTEN[e.karte] || 'Zufall'], ['Modus', e.modus === 'punkte' ? 'Punktejagd' : 'Letzter Überlebender'], ['Rundenzeit', e.modus === 'punkte' ? zeit(e.dauer) + ' min' : 'Ohne Limit'], ['Ohne Leben', e.modus === 'punkte' ? '30 s Pause, dann neu' : 'ausgeschieden'], ['Meteoriten', 'etwa alle ' + (c ? c.meteor : R.schnitt(m.map(p => p.meteor))) + ' s' + (e.chaos ? ', immer häufiger' : '')], ['Eigener Meteorit', 'lädt ' + (c ? c.lade : R.schnitt(m.map(p => p.lade))) + ' s'], ['Extras', extrasText(e)], ['Teams', e.teams ? 'Rot gegen Blau' : 'aus'], e.modus === 'punkte' ? ['Finale', e.finale && e.dauer > 45 ? 'letzte 30 s doppelt' : 'aus'] : null, ['Rache', e.rache ? 'an' : 'aus'], L.einst.turnier ? ['Turnier', L.tur && L.phase === 'info' ? 'Runde ' + L.tur.runde + ' von ' + L.tur.von : L.einst.turnier + ' Runden'] : null].filter(Boolean); };
+  const rundeInfo = (L, c) => { const m = L.spieler.filter(p => !p.bot && p.da), e = c || L.einst; return [['Karte', R.KARTEN[e.karte] || 'Zufall'], ['Modus', e.modus === 'punkte' ? 'Punktejagd' : 'Letzter Überlebender'], ['Rundenzeit', e.modus === 'punkte' ? zeit(e.dauer) + ' min' : 'Ohne Limit'], ['Ohne Leben', e.modus === 'punkte' ? '30 s Pause, dann neu' : 'ausgeschieden'], ['Meteoriten', 'etwa alle ' + (c ? c.meteor : R.schnitt(m.map(p => p.meteor))) + ' s' + (e.chaos ? ', immer häufiger' : '')], ['Eigener Meteorit', 'lädt ' + (c ? c.lade : R.schnitt(m.map(p => p.lade))) + ' s'], ['Extras', extrasText(e)], ['Teams', e.teams ? 'Rot gegen Blau' : 'aus'], e.modus === 'punkte' ? ['Finale', e.finale && e.dauer > 45 ? 'letzte 30 s doppelt' : 'aus'] : null, ['Rache', e.rache ? 'an' : 'aus'], ['Nächster Apfel', e.voraus ? 'vorher zu sehen' : 'aus'], L.einst.turnier ? ['Turnier', L.tur && L.phase === 'info' ? 'Runde ' + L.tur.runde + ' von ' + L.tur.von : L.einst.turnier + ' Runden'] : null].filter(Boolean); };
   const WEG = { gast: 'Gastgeber', wlan: 'WLAN', netz: 'Internet', umweg: 'Internet-Umweg', offen: 'verbunden', bot: 'Computer' };
+  const botMerken = () => { P.einst.bots = S.SL.L.einst.bots; merken(); };
+  const stufeKnopf = p => h('button.grad.stufeknopf.' + p.grad, { 'aria-label': p.name + ': ' + R.GRAD[p.grad].name + ', Stufe ändern', onclick: () => { const g = Object.keys(R.GRAD); T.fx('tipp'); S.SL.botStufe(p.nr, g[(g.indexOf(p.grad) + 1) % g.length]); } }, R.GRAD[p.grad].name);
   const gradMarke = g => h('span.grad.' + g, null, R.GRAD[g].name);
   function lobbyNeu() {
     if (!LB || S.seite !== 'lobby') return; const L = S.L, ich = L.spieler.find(p => p.id === MEINID); if (!ich) return;
     LB.verm.hidden = !(S.rolle === 'gast' && vermittler !== 'an'); LB.verm.textContent = vermittler === 'aus' ? 'Gerade ist kein Vermittler erreichbar. Neue Mitspieler können noch nicht beitreten, ich verbinde weiter.' : 'Lobby wird angemeldet …';
-    LB.liste.replaceChildren(...L.spieler.map(p => h('li' + (p.id === MEINID ? '.ich' : '') + (p.da ? '' : '.fort'), { style: '--f:' + B.farbe(p.farbe, 'peppig') }, portrait(p), h('div', null, h('b', null, p.name), h('small', null, (p.da ? WEG[p.weg] || '' : 'Verbindung weg, wartet …') + (L.einst.teams ? ' · Team ' + (p.team ? 'Blau' : 'Rot') : ''))), gradMarke(p.grad), h('span.bereit' + (p.bereit ? '.ja' : ''), { 'aria-label': p.bereit ? 'bereit' : 'nicht bereit' }, p.bereit ? icon('haken') : p.id === L.host ? '' : '…'), S.rolle === 'gast' && p.id !== MEINID ? h('button.eck.klein', { 'aria-label': p.name + ' entfernen', onclick: () => p.bot ? S.SL.rauswerfen(p.nr) : dialog(p.name + ' entfernen?', '', null, [['Nein'], ['Entfernen', () => S.SL.rauswerfen(p.nr), true]]) }, icon('kreuz')) : null)));
+    LB.liste.replaceChildren(...L.spieler.map(p => h('li' + (p.id === MEINID ? '.ich' : '') + (p.da ? '' : '.fort'), { style: '--f:' + B.farbe(p.farbe, 'peppig') }, portrait(p), h('div', null, h('b', null, p.name), h('small', null, (p.da ? WEG[p.weg] || '' : 'Verbindung weg, wartet …') + (L.einst.teams ? ' · Team ' + (p.team ? 'Blau' : 'Rot') : ''))), p.bot && S.rolle === 'gast' ? stufeKnopf(p) : gradMarke(p.grad), p.bot ? null : h('span.bereit' + (p.bereit ? '.ja' : ''), { 'aria-label': p.bereit ? 'bereit' : 'nicht bereit' }, p.bereit ? icon('haken') : p.id === L.host ? '' : '…'), S.rolle === 'gast' && p.id !== MEINID ? h('button.eck.klein', { 'aria-label': p.name + ' entfernen', onclick: () => p.bot ? (S.SL.rauswerfen(p.nr), botMerken()) : dialog(p.name + ' entfernen?', '', null, [['Nein'], ['Entfernen', () => S.SL.rauswerfen(p.nr), true]]) }, icon('kreuz')) : null)));
     LB.zs.hidden = !L.zuschauer.length; LB.zs.textContent = L.zuschauer.length === 1 ? 'Ein Gerät schaut zu.' : L.zuschauer.length + ' Geräte schauen zu.';
     LB.grad.setz(ich.grad); const hoeher = L.spieler.filter(p => p !== ich && !p.bot && p.da && R.GRAD[p.grad].stufe > R.GRAD[ich.grad].stufe).sort((a, b) => R.GRAD[b.grad].stufe - R.GRAD[a.grad].stufe); LB.anspo.hidden = !hoeher.length;
     if (hoeher.length) { const top = hoeher.filter(p => p.grad === hoeher[0].grad), n = top.map(p => p.name); LB.anspo.textContent = 'Du spielst leichter als ' + hoeher.length + (hoeher.length === 1 ? ' andere Person. ' : ' andere. ') + (n.length > 1 ? n.slice(0, -1).join(', ') + ' und ' + n[n.length - 1] + ' spielen' : n[0] + ' spielt') + ' auf ' + R.GRAD[hoeher[0].grad].name + '. Ziehst du mit?'; }
     LB.team.hidden = !L.einst.teams; LB.teamw.setz(ich.team); const m = L.spieler.filter(p => !p.bot && p.da); LB.schnitt.textContent = 'Es gilt der Durchschnitt aller Mitspieler: Meteoriten alle ' + R.schnitt(m.map(p => p.meteor)) + ' s, eigener lädt ' + R.schnitt(m.map(p => p.lade)) + ' s.';
-    if (S.rolle !== 'gast') LB.runde.replaceChildren(...rundeInfo(L).flatMap(([a, b]) => [h('dt', null, a), h('dd', null, b)])); else if (LB.botr) LB.botr.setz(L.einst.bots);
+    if (S.rolle !== 'gast') LB.runde.replaceChildren(...rundeInfo(L).flatMap(([a, b]) => [h('dt', null, a), h('dd', null, b)])); else if (LB.botr) { const b = L.spieler.filter(p => p.bot); LB.botr.setz(b.length); LB.botw.setz(!b.length ? L.einst.botgrad : b.every(p => p.grad === b[0].grad) ? b[0].grad : ''); LB.botplus.hidden = L.spieler.length >= HLeitung.MAX; LB.bothin.hidden = !b.length; }
     fussNeu(LB.fuss);
   }
   function fussNeu(f) {
@@ -4208,7 +4293,8 @@ var qrcode = function() {
     for (const e of S.z.ev) { if (e.i <= S.evi) continue; S.evi = e.i; if (S.z.t - e.t > 12) continue; const m = e.nr === S.meinNr; if (e.a === 'punkt') T.fx(e.w > 1 ? 'doppelt' : 'punkt'); else if (e.a === 'pu') { const traf = (e.an || []).includes(S.meinNr); T.fx(traf ? 'boese' : e.art === 'bombe' ? 'bombe' : 'pu'); if (traf) { ansage({ eis: 'Eis! Du bist langsamer', dreh: 'Pfeile verdreht!', tinte: 'Tinte!', dieb: 'Punkt geklaut!' }[e.art], 1300); vib(80); } } else if (e.a === 'prall' && m) T.fx('prall'); else if (e.a === 'leben' && m) { T.fx('leben'); vib([60, 40, 60]); } else if (e.a === 'kopf') T.fx('kopf'); else if (e.a === 'tot') { T.fx('tot'); if (m) vib(300); } else if (e.a === 'wieder' && m) { T.fx('los'); ansage('Weiter geht’s!', 1200); } else if (e.a === 'welle') { T.fx(e.r ? 'welle' : 'einschlag'); if (!e.r) vib(40); } else if (e.a === 'zielen' && m) T.fx('schuss'); else if (e.a === 'schildweg') T.fx('pu'); else if (e.a === 'los') { T.fx('los'); ansage('Los!', 900); } else if (e.a === 'finale') { T.fx('finale'); T.tempo(1.25); ansage('Finale! Punkte zählen doppelt', 2200); } else if (e.a === 'ende') { ansage('Ende!', 1500); T.stopp(); T.fx('sieg'); } }
     for (const m of S.z.m) if (!m.w && S.z.t < m.te && m.te - S.z.t <= S.warn * R.TPS) { S.gewarnt = S.gewarnt || new Set(); if (!S.gewarnt.has(m.i)) { S.gewarnt.add(m.i); T.fx('warn'); if (S.gewarnt.size > 50) S.gewarnt = new Set([m.i]); } }
   }
-  const vib = m => { try { if (P.ton && navigator.vibrate) navigator.vibrate(m); } catch (e) { } };
+  const vibSchalter = () => navigator.vibrate ? schalter('Vibration', '', P.vib, x => { P.vib = x; merken(); vib(60); }) : null;      // das iPhone kann es im Browser nicht
+  const vib = m => { try { if (P.vib && navigator.vibrate) navigator.vibrate(m); } catch (e) { } };
   let ansUhr; function ansage(t, ms) { if (!SP) return; SP.gross.textContent = t; SP.gross.classList.remove('an'); void SP.gross.offsetWidth; SP.gross.classList.add('an'); clearTimeout(ansUhr); ansUhr = setTimeout(() => { if (SP) { SP.gross.textContent = ''; SP.gross.classList.remove('an'); } }, ms); }
   const spruch = (nr, n) => { if (bild && SPRUECHE[n]) { bild.sprich(nr, SPRUECHE[n]); T.fx('nachricht'); } };
   /* Sekunden bis zum Wiedereinstieg, 0 = keiner */
@@ -4244,7 +4330,7 @@ var qrcode = function() {
   for (const t of ['contextmenu', 'gesturestart', 'dblclick']) addEventListener(t, e => { if (S.seite === 'spiel') e.preventDefault(); }, { passive: false }); addEventListener('touchmove', e => { if (S.seite === 'spiel') e.preventDefault(); }, { passive: false });
   function spielMenue() {
     if (S.uebung) S.SL.anhalten(true); const weiter = () => { dialogZu(); if (S.SL) S.SL.anhalten(false); }; const g = S.rolle === 'gast';
-    dialogE.replaceChildren(h('div.kasten', { role: 'dialog', 'aria-modal': 'true' }, h('h2', null, S.uebung ? 'Pause' : 'Menü'), S.uebung ? null : h('p', null, 'Das Spiel läuft weiter.'), schalter('Geräusche', '', P.ton, x => { P.ton = x; merken(); T.setze(P.ton, P.musik); }), schalter('Musik', '', P.musik, x => { P.musik = x; merken(); T.setze(P.ton, P.musik); if (x) T.start(P.theme); }), wahl(Object.entries(B.THEMEN), P.theme, x => { P.theme = x; merken(); T.start(x); const s = $('.spiel'); if (s) s.className = 'spiel' + (S.schau ? ' schau' : P.kreuz !== 'links' ? ' rechts' : '') + ' th-' + x; }, { klein: 1, name: 'Grafik' }), h('div.knoepfe', null, h('button.knopf', { onclick: () => { dialogZu(); if (S.uebung) menue(); else gehen(); } }, 'Verlassen'), g ? h('button.knopf', { onclick: () => { weiter(); S.SL.abbrechen(); } }, 'Runde beenden') : null, h('button.knopf.haupt', { onclick: weiter }, 'Weiter')))); dialogE.hidden = false;
+    dialogE.replaceChildren(h('div.kasten', { role: 'dialog', 'aria-modal': 'true' }, h('h2', null, S.uebung ? 'Pause' : 'Menü'), S.uebung ? null : h('p', null, 'Das Spiel läuft weiter.'), schalter('Geräusche', '', P.ton, x => { P.ton = x; merken(); T.setze(P.ton, P.musik); }), schalter('Musik', '', P.musik, x => { P.musik = x; merken(); T.setze(P.ton, P.musik); if (x) T.start(P.theme); }), vibSchalter(), wahl(Object.entries(B.THEMEN), P.theme, x => { P.theme = x; merken(); T.start(x); const s = $('.spiel'); if (s) s.className = 'spiel' + (S.schau ? ' schau' : P.kreuz !== 'links' ? ' rechts' : '') + ' th-' + x; }, { klein: 1, name: 'Grafik' }), h('div.knoepfe', null, h('button.knopf', { onclick: () => { dialogZu(); if (S.uebung) menue(); else gehen(); } }, 'Verlassen'), g ? h('button.knopf', { onclick: () => { weiter(); S.SL.abbrechen(); } }, 'Runde beenden') : null, h('button.knopf.haupt', { onclick: weiter }, 'Weiter')))); dialogE.hidden = false;
   }
 
   /* ---------- Ergebnis ---------- */
@@ -4255,7 +4341,7 @@ var qrcode = function() {
     const podest = h('div.podest', null, [1, 0, 2].map(i => erste[i] ? h('div.stufe.s' + erste[i].platz, { style: '--f:' + B.farbe(w(erste[i].nr).farbe, 'peppig') }, portrait(w(erste[i].nr), 'kopfbild'), h('b', null, w(erste[i].nr).name), h('div', null, h('strong', null, erste[i].platz), h('span', null, erste[i].punkte + (erste[i].punkte === 1 ? ' Punkt' : ' Punkte')))) : h('div.stufe.leer')));
     const tab = h('table', null, h('tr', null, h('th', null, ''), h('th', null, 'Name'), h('th', null, 'Grad'), ue ? h('th.r', null, 'Zeit') : h('th.r', null, 'Leben'), h('th.r', null, 'Punkte')), e.liste.map(x => h('tr' + (x.nr === S.meinNr ? '.ich' : ''), { style: '--f:' + B.farbe(w(x.nr).farbe, 'peppig') }, h('td', null, x.platz + '.'), h('td', null, h('i.fleck'), w(x.nr).name), h('td', null, R.GRAD[x.grad].name), h('td.r', null, ue ? (x.lebt ? 'überlebt' : zeit(Math.floor(x.zeit))) : x.leben), h('td.r', null, h('b', null, x.punkte)))));
     const teile = [h('div.siegkopf', null, h('h1', null, sieger), rekord && rekordRid === L.rid ? h('p.rekord', null, 'Neuer Rekord auf diesem Gerät: ' + rekord.name + ' mit ' + rekord.punkte + ' Punkten') : null, podest), abschnitt('Diese Runde', tab)]; if (e.teams) teile.push(abschnitt('Teams', h('table', null, e.teams.map(t => h('tr', null, h('td', null, 'Team ' + (t.team ? 'Blau' : 'Rot')), h('td.r', null, h('b', null, t.punkte + ' Punkte')))))));
-    if (L.tur) { const r = Object.entries(L.tur.p).sort((a, b) => b[1].p - a[1].p || b[1].s - a[1].s); teile.push(abschnitt(L.tur.runde >= L.tur.von ? 'Turnier-Endstand: ' + r[0][0] + ' gewinnt' : 'Turnier nach Runde ' + L.tur.runde + ' von ' + L.tur.von, h('table', null, r.map(([n, x], i) => h('tr', null, h('td', null, (i + 1) + '.'), h('td', null, n), h('td.r', null, h('b', null, x.p + ' Turnierpunkte'))))))); }
+    if (L.tur) { const r = Object.entries(L.tur.p).sort((a, b) => b[1].p - a[1].p || b[1].s - a[1].s); teile.push(abschnitt(L.tur.runde >= L.tur.von ? 'Turnier-Endstand: ' + r[0][1].n + ' gewinnt' : 'Turnier nach Runde ' + L.tur.runde + ' von ' + L.tur.von, h('table', null, r.map(([, x], i) => h('tr', null, h('td', null, (i + 1) + '.'), h('td', null, x.n), h('td.r', null, h('b', null, x.p + ' Turnierpunkte'))))))); }
     if (e.titel.length) teile.push(abschnitt('Auszeichnungen', h('ul.titelliste', null, e.titel.map(t => h('li', { style: '--f:' + B.farbe(w(t.nr).farbe, 'peppig') }, h('b', null, t.titel), h('span', null, w(t.nr).name + ', ' + t.text))))));
     teile.push(S.uebung ? h('div.fuss', null, h('div.knoepfe', null, h('button.knopf', { onclick: uebungSeite }, 'Ändern'), h('button.knopf.haupt', { onclick: () => { verlassen(); uebungStart(); } }, 'Nochmal'))) : S.schau ? h('p.hinweis', null, 'Warte auf die nächste Runde. Mitspielen mit Code ' + L.code + '.') : [h('div.knoepfe.links', null, h('button.knopf', { onclick: lobby }, 'Zur Lobby'), h('button.knopf', { onclick: gehen }, 'Verlassen')), ER.fuss]); zeige('ende', ...teile.flat()); endeNeu(); if (erste.some(x => x.platz === 1)) konfetti();
   }
@@ -4277,6 +4363,8 @@ var qrcode = function() {
 
   window.HRML = { S, P, verbinde, eroeffnen, menue, neuerCode: N.neuerCode };
   document.fonts && Promise.all(["20px 'Lilita One'", "20px 'Patrick Hand'", "20px 'Press Start 2P'"].map(f => document.fonts.load(f))).catch(() => { });
+  /* Nach dem ersten Öffnen startet HRML auch ohne Internet (web/sw.js) */
+  if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => { });
   menue(); /* menue() räumt die Adresse auf, der Code steht deshalb vorher in HRML_HASH */
   const hash0 = window.HRML_HASH || '', start = /^#[A-Za-z0-9]{4}(~|$)/.test(hash0) ? codeAus(hash0) : ''; if (eigenAus(hash0)) eigenFragen(eigenAus(hash0));
   if (start.length === 4) { if (zusatzAus(hash0)) N.opt.eigen = zusatzAus(hash0); try { history.replaceState(null, '', location.pathname + location.search + hash0); } catch (e) { } { let sch = ''; try { sch = sessionStorage.getItem('hrml.schau'); } catch (e) { } if (sch === start) wiederkommen(start); else mitName(() => wiederkommen(start)); } }
