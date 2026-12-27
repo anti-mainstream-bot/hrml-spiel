@@ -168,10 +168,13 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;text-align:left;
 @media (min-width:700px) and (min-height:621px){.kacheln{grid-template-columns:repeat(4,1fr)}.kachel.gross{grid-column:span 2;min-height:160px}.kachel.breit{grid-column:span 2;flex-direction:column;align-items:flex-start;justify-content:space-between}.kacheln .kachel:not(.gross){min-height:120px}.kreuz{width:236px;margin-top:10px}.meteor{width:160px}.meteor b{font-size:26px}.spiel{grid-template-rows:auto auto minmax(0,1fr) 260px}.chips,.chips[data-n]{grid-template-columns:repeat(6,minmax(0,1fr))}[data-seite=menue] #seite>*{max-width:920px}}
 @supports (height:100dvh){@media (orientation:landscape) and (max-height:620px){.spiel,.spiel.rechts{grid-template-columns:minmax(170px,1fr) min(100dvh - var(--sb),58vw) minmax(170px,1fr)}}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* Antwortzeiten: in der Lobby hinter dem Weg, im Spiel neben den Leben */
+.ping{display:inline-block;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ok)}.ping[hidden]{display:none}.ping[data-g=mittel]{color:var(--gelb)}.ping[data-g=schlecht]{color:#ff8a80}.spieler .ping{margin-left:8px;font-weight:700}
+.unten{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0}.chips .ping{font-size:13px;line-height:11px}.schau .chips .ping{font-size:clamp(13px,1.6vw,26px);line-height:1}
 </style></head><body data-seite="menue">
 <canvas id="kulisse" aria-hidden="true"></canvas><main id="seite"></main><footer id="status"></footer><canvas id="konfetti" hidden aria-hidden="true"></canvas><div id="dialog" hidden></div><div id="meldung" role="status" hidden></div>
 <noscript>HRML braucht JavaScript.</noscript>
-<script>window.HRML_VERSION="2.5";window.HRML_HASH=location.hash;</script>
+<script>window.HRML_VERSION="2.6";window.HRML_HASH=location.hash;</script>
 <script>/* src/fremd/qrcode.js */
 //---------------------------------------------------------------------
 //
@@ -2545,7 +2548,7 @@ var qrcode = function() {
       const g = GRAD[p.grad] || GRAD.einfach, [x, y, d] = startVon(c.karte)[i % START.length], k = [];
       for (let j = 0; j < 4; j++) k.push(c2(x - DX[d] * j, y - DY[d] * j));
       Z.s.push({ nr: p.nr, grad: p.grad in GRAD ? p.grad : 'einfach', team: p.team | 0, bot: !!p.bot, k, d, q: [], w: 0, leben: g.leben, punkte: 0, lahm: 0, schutz: 0, naechst: Z.los + 1, lade: Z.los + Math.round(c.lade * TPS), ziel: 0,
-        turbo: 0, geist: 0, magnet: 0, schild: 0, doppelt: 0, eis: 0, dreh: 0, tinte: 0, sieht: 0, siehtRegen: 0, tot: 0, raus: 0, vor: 0, weg: false, st: { wand: 0, selbst: 0, rempler: 0, kopf: 0, meteor: 0, ab: 0, eigen: 0, scharf: 0, pu: 0, max: 4, weg: 0, schuss: 0, block: 0 } });
+        turbo: 0, geist: 0, magnet: 0, schild: 0, doppelt: 0, eis: 0, dreh: 0, tinte: 0, sieht: 0, siehtRegen: 0, tot: 0, raus: 0, vor: 0, weg: false, warte: [], nehm: 0, ein: 0, st: { wand: 0, selbst: 0, rempler: 0, kopf: 0, meteor: 0, ab: 0, eigen: 0, scharf: 0, pu: 0, max: 4, weg: 0, schuss: 0, block: 0 } });
     });
     Z.mNaechst = Z.los + meteorAbstand(Z);
     Z.puNaechst = Z.los + pauseExtra(Z);
@@ -2706,10 +2709,11 @@ var qrcode = function() {
     return null;
   }
   const passt = (Z, s, d) => { const n = nachbar(Z, s.k[0], d); return n >= 0 && !hindernis(Z, s, n); };
+  function greift(Z, s, c, n) { if (c < 0) return false; if (c === n) return true; if (s.magnet <= Z.t) return false; const [a, b] = abstand(Z, c, n); return a <= 2 && b <= 2; }
   function setzKopf(Z, s, n) {
     s.k.unshift(n); s.st.weg++;
     if (s.w > 0) { s.w--; if (s.k.length > s.st.max) s.st.max = s.k.length; } else s.k.pop();
-    const nah = c => { if (c < 0) return false; if (c === n) return true; if (s.magnet <= Z.t) return false; const [a, b] = abstand(Z, c, n); return a <= 2 && b <= 2; };
+    const nah = c => greift(Z, s, c, n);
     const frisst = c => { const wert = (Z.finale ? 2 : 1) * (s.doppelt > Z.t ? 2 : 1); s.punkte += wert; s.w++; ereignis(Z, 'punkt', { nr: s.nr, c, w: wert }); };
     if (nah(Z.punkt)) { frisst(Z.punkt); neuerPunkt(Z); }
     for (const a of Z.aepfel.filter(nah)) { Z.aepfel.splice(Z.aepfel.indexOf(a), 1); frisst(a); }
@@ -2729,8 +2733,9 @@ var qrcode = function() {
     if (!a.length) return umdrehen(Z, s);
     s.d = waehle(Z, a); setzKopf(Z, s, nachbar(Z, s.k[0], s.d));
   }
+  function richtung(s) { while (s.q.length) { const d = s.q.shift(); if (d !== s.d && (s.k.length < 2 || d !== (s.d + 2) % 4)) { s.d = d; break; } } }
   function schritt(Z, s) {
-    while (s.q.length) { const d = s.q.shift(); if (d !== s.d && (s.k.length < 2 || d !== (s.d + 2) % 4)) { s.d = d; break; } }
+    richtung(s);
     const n = nachbar(Z, s.k[0], s.d), h = hindernis(Z, s, n);
     if (!h) return setzKopf(Z, s, n);
     const schutz = geschuetzt(Z, s);
@@ -2837,6 +2842,47 @@ var qrcode = function() {
     if (s.q.length < 2) s.q.push(d); else s.q[1] = d;
   }
 
+  /* Eingaben der Mitspieler: [Nummer, Takt, Art, Wert]. Jedes Paket enthält alle noch unbestätigten, Doppelte fallen hier weg.
+     Jede wartet bis zu ihrem Takt, damit Mitspieler und Gastgeber an derselben Stelle abbiegen. Zu späte gelten sofort. */
+  const HALTEN = 18;
+  function eingang(Z, nr, liste) {
+    const s = finde(Z, nr); if (!s || !Array.isArray(liste)) return;
+    for (const e of liste.slice(0, 16)) {
+      if (!Array.isArray(e) || !(e[0] > (s.nehm || 0))) continue; s.nehm = e[0];
+      s.warte.push({ n: e[0], t: Math.min(+e[1] || 0, Z.t + HALTEN), a: e[2], v: e[3] | 0 });
+    }
+  }
+  function eingaben(Z) {
+    for (const s of Z.s) while (s.warte.length && s.warte[0].t <= Z.t) {
+      const e = s.warte.shift(); s.ein = e.n;
+      if (e.a === 'l') lenken(Z, s.nr, e.v); else if (e.a === 'f') feuern(Z, s.nr); else if (e.a === 'z') zielen(Z, s.nr, e.v);
+    }
+  }
+
+  /* ---------- Vorhersage auf dem Gerät des Mitspielers ---------- */
+  /* Rechnet nur die eigene Schlange vom Stand z bis zum Takt `bis` weiter, mit denselben Regeln wie der Gastgeber.
+     Was der Zufall entscheidet (Ablenken, Aufwachen), wird nicht geraten: Dann wartet die Schlange auf den Gastgeber. */
+  function voraus(z, cfg, nr, ein, bis) {
+    const s0 = z.s.find(s => s.nr === nr); if (!s0 || s0.tot || !s0.k.length) return null;
+    const s = Object.assign({}, s0, { k: s0.k.slice(), q: s0.q.slice() }), los = Math.round(cfg.vorlauf * TPS), weg = [];
+    const Z = { t: z.t, phase: z.phase, cfg, s: z.s.map(o => o === s0 ? s : o) }; let i = 0, halt = false;
+    for (;;) {
+      while (i < ein.length && ein[i].t <= Z.t) { if (ein[i].a === 'l') lenken(Z, nr, ein[i].v); i++; }
+      if (Z.t >= bis) break;
+      Z.t++; if (Z.phase === 'vorlauf' && Z.t >= los) Z.phase = 'lauf';
+      if (Z.phase !== 'lauf' || s.weg) continue;
+      if (s.lahm) { if (Z.t >= s.lahm) { halt = true; break; } continue; }
+      if (Z.t < s.naechst) continue;
+      s.naechst = Z.t + tempo(Z, s) + s.vor; s.vor = 0; richtung(s);
+      const n = nachbar(Z, s.k[0], s.d), h = hindernis(Z, s, n);
+      if (h && !(h.o && h.art === 'koerper' && h.o.k.indexOf(n) >= h.o.k.length - 1 - Math.floor((Z.t - z.t) / tempo(Z, h.o)))) { halt = true; break; }      // fremde Schwanzenden sind bis dahin weg
+      s.k.unshift(n); if (s.w > 0) s.w--; else s.k.pop();
+      for (const c of [z.punkt, ...z.aepfel]) if (c >= 0 && !weg.includes(c) && greift(Z, s, c, n)) { weg.push(c); s.w++; }
+      const e = z.pu.find(e => !weg.includes(e.c) && greift(Z, s, e.c, n)); if (e) weg.push(e.c);
+    }
+    return { s, weg, halt };
+  }
+
   /* ---------- Computer-Gegner ---------- */
   function gefahr(Z, s, c, dauer) {              // würde das Feld in etwa `dauer` Takten brennen?
     for (const m of Z.m) {
@@ -2896,7 +2942,7 @@ var qrcode = function() {
   /* ---------- Ein Takt ---------- */
   function takt(Z) {
     if (Z.phase === 'ende') return Z;
-    Z.t++;
+    eingaben(Z); Z.t++;
     if (Z.ev.length && Z.ev[0].t < Z.t - 36) Z.ev = Z.ev.filter(e => e.t >= Z.t - 36);
     if (Z.phase === 'vorlauf') { if (Z.t >= Z.los) { Z.phase = 'lauf'; ereignis(Z, 'los', {}); } else return Z; }
     const lz = laufzeit(Z), c = Z.cfg;
@@ -2966,6 +3012,7 @@ var qrcode = function() {
   }
 
   /* ---------- Übertragung ---------- */
+  const STUFEN = {}; for (const g in GRAD) STUFEN[GRAD[g].stufe] = g;
   function koerperText(Z, k) {
     if (!k.length) return ''; let t = k[0].toString(36).padStart(2, '0');
     for (let i = 1; i < k.length; i++) { let d = 0; for (; d < 4; d++) if (nachbar(Z, k[i - 1], d) === k[i]) break; t += d; }
@@ -2978,16 +3025,84 @@ var qrcode = function() {
   }
   function schnapp(Z) {
     return { t: Z.t, ph: Z.phase, p: Z.punkt, n: Z.folge, f: Z.finale ? 1 : 0, u: Z.pu.map(e => [e.c, e.art, e.bis]), w: Z.aepfel, m: Z.m.map(m => [m.i, m.c, m.wer, m.te, m.b ? 1 : 0]),
-      s: Z.s.map(s => [s.nr, koerperText(Z, s.k), s.d, s.leben, s.punkte, s.lahm, s.schutz, s.lade, s.ziel, s.turbo, s.geist, s.magnet, s.schild, s.tot, s.weg ? 1 : 0, s.doppelt, s.eis, s.dreh, s.tinte]),
+      s: Z.s.map(s => [s.nr, koerperText(Z, s.k), s.d, s.leben, s.punkte, s.lahm, s.schutz, s.lade, s.ziel, s.turbo, s.geist, s.magnet, s.schild, s.tot, s.weg ? 1 : 0, s.doppelt, s.eis, s.dreh, s.tinte, s.naechst, s.vor, s.q.join(''), s.w, s.ein, GRAD[s.grad].stufe]),
       e: Z.ev.filter(e => e.t > Z.t - 30) };
   }
   function entpacken(a, karte) {
     return { t: a.t, phase: a.ph, punkt: a.p, folge: a.n, finale: !!a.f, pu: a.u.map(e => ({ c: e[0], art: e[1], bis: e[2] })), aepfel: a.w, m: a.m.map(m => ({ i: m[0], c: m[1], wer: m[2], te: m[3], b: m[4] })),
-      s: a.s.map(s => ({ nr: s[0], k: koerperLesen(karte, s[1]), d: s[2], leben: s[3], punkte: s[4], lahm: s[5], schutz: s[6], lade: s[7], ziel: s[8], turbo: s[9], geist: s[10], magnet: s[11], schild: s[12], tot: s[13], weg: !!s[14], doppelt: s[15], eis: s[16], dreh: s[17], tinte: s[18] })), ev: a.e };
+      s: a.s.map(s => ({ nr: s[0], k: koerperLesen(karte, s[1]), d: s[2], leben: s[3], punkte: s[4], lahm: s[5], schutz: s[6], lade: s[7], ziel: s[8], turbo: s[9], geist: s[10], magnet: s[11], schild: s[12], tot: s[13], weg: !!s[14], doppelt: s[15], eis: s[16], dreh: s[17], tinte: s[18], naechst: s[19], vor: s[20], q: [...s[21]].map(Number), w: s[22], ein: s[23], grad: STUFEN[s[24]] })), ev: a.e };
   }
   const schnitt = a => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : 30;
 
-  return { PU_NETT, PU_STANDARD, HAEUFIG, WIRKUNG, nimmExtra, G, TPS, GRAD, BOT, TURBO, PU_LIEGT, KARTEN, OFFEN, PORTALE, portalZiel, startVon, PU, PU_DAUER, WIEDER, wiederAb, WARN, STUFE, GLUT, RADIUS, ZIELZEIT, DX, DY, START, wandVon, neu, takt, lenken, feuern, zielen, darfFeuern, beenden, ergebnis, schnapp, entpacken, ring, nachbar, abstand, schnitt, laufzeit, lebende, finde, tempo, meteor, koerperText, koerperLesen, belegung };
+  return { PU_NETT, PU_STANDARD, HAEUFIG, WIRKUNG, nimmExtra, G, TPS, GRAD, BOT, TURBO, PU_LIEGT, KARTEN, OFFEN, PORTALE, portalZiel, startVon, PU, PU_DAUER, WIEDER, wiederAb, WARN, STUFE, GLUT, RADIUS, ZIELZEIT, DX, DY, START, wandVon, neu, takt, eingang, voraus, lenken, feuern, zielen, darfFeuern, beenden, ergebnis, schnapp, entpacken, ring, nachbar, abstand, schnitt, laufzeit, lebende, finde, tempo, meteor, koerperText, koerperLesen, belegung };
+});
+
+/* src/gleich.js */
+/* © 2026 Christian Prager (CP). Alle Rechte vorbehalten. */
+/* HRML – Gleichlauf: macht das Spiel auf den Geräten der Mitspieler flüssig. Läuft nie auf dem Gastgeber.
+   1. Uhr: schätzt aus den Spielständen, welcher Takt beim Gastgeber gerade läuft. Verspätete Pakete stören sie nicht.
+   2. Eigene Schlange: biegt sofort ab (Vorhersage nach denselben Regeln) und läuft der Leitung um eine Antwortzeit voraus. Der Gastgeber bestätigt.
+   3. Andere Schlangen: laufen gerade so weit verzögert, dass verspätete oder verlorene Pakete nicht als Sprung zu sehen sind.
+   Verfahren: client-side prediction, server reconciliation, entity interpolation (beschrieben z. B. bei Gabriel Gambetta). */
+(function (W, f) { if (typeof module === 'object' && module.exports) module.exports = f(require('./regeln.js')); else W.HGleich = f(W.HRegeln); })(typeof self !== 'undefined' ? self : this, function (R) {
+  'use strict';
+  const TM = R.TPS / 1000, FENSTER = 4000, klemm = (x, a, b) => Math.min(b, Math.max(a, x));
+  const anteil = (l, p) => { if (!l.length) return 0; const a = l.slice().sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.floor(p * a.length))]; };
+
+  class Gleichlauf {
+    constructor() { this.nr = Date.now(); this.pings = []; this.leeren(); }
+    /* neue Runde oder neuer Gastgeber */
+    leeren() { this.staende = []; this.neu = null; this.versatz = []; this.luecken = []; this.offen = []; this.vorn = null; this.hinten = null; this.stat = { korrektur: 0, staende: 0 }; }
+    ping(ms, j) { this.pings.push({ j, ms }); while (this.pings.length > 60 || (this.pings.length > 5 && j - this.pings[0].j > FENSTER)) this.pings.shift(); }
+
+    /* ---------- Uhr ---------- */
+    get basis() { let m = -Infinity; for (const v of this.versatz) if (v.o > m) m = v.o; return m; }
+    /* Takte, die die eigene Schlange vorausläuft: so lange braucht ein Pfeildruck zum Gastgeber und die Antwort zurück */
+    get vorsprung() { return klemm(anteil(this.pings.map(p => p.ms), .9) * TM + 1, 1, 14); }
+    /* Takte, die die anderen nachlaufen: fast alle Pakete sind bis dahin da */
+    get puffer() { return klemm(anteil(this.luecken.map(l => l.g), .95) + .5, 1.5, 12); }
+    /* gleitet zum Ziel, statt zu springen, und läuft nie rückwärts */
+    _gleite(u, ziel, j) {
+      if (!u || ziel - u.t > 16) return { t: ziel, j }; if (u.t - ziel > 16) return { t: u.t, j }; const d = Math.max(0, j - u.j) * TM, t = u.t + d; return { t: t + klemm(ziel - t, -.12 * d, .2 * d), j };
+    }
+    _uhren(j) {
+      const e = this.basis + j * TM, t = this.neu.t, grenze = Math.max(this.vorn ? this.vorn.t : 0, t + this.vorsprung + 14); this.vorn = this._gleite(this.vorn, klemm(e + this.vorsprung, t, grenze), j); if (this.vorn.t > grenze) this.vorn.t = grenze; this.hinten = this._gleite(this.hinten, Math.min(e - this.puffer, t), j);
+      if (this.hinten.t > t) this.hinten.t = t; if (this.vorn.t < t) this.vorn.t = t;
+    }
+
+    /* ---------- Stand vom Gastgeber ---------- */
+    rein(z, cfg, nr, j) {
+      const alt = this.neu; if (alt && (z.t < alt.t - 200)) this.leeren(); else if (alt && z.t < alt.t) return false;
+      if (this.neu && z.t === this.neu.t) { this.neu = z; this.staende[this.staende.length - 1] = z; return true; }
+      const o = z.t - j * TM; if (this.neu) { const g = this.basis + j * TM - this.neu.t; if (g > 24 && this.basis - o > 24) { this.versatz = []; this.luecken = []; } else this.luecken.push({ j, g }); }      // stand das Spiel still, neu eichen
+      this.versatz.push({ j, o }); while (j - this.versatz[0].j > FENSTER) this.versatz.shift(); while (this.luecken.length && j - this.luecken[0].j > FENSTER) this.luecken.shift();
+      const vor = this.neu && this.vorn && this.eigene(cfg, nr);
+      this.neu = z; this.staende.push(z); while (this.staende.length > 60) this.staende.shift(); this.stat.staende++;
+      const s = z.s.find(s => s.nr === nr); if (s) this.offen = this.offen.filter(e => e.n > s.ein);
+      if (vor && !vor.halt && this.vorn.t >= z.t) { const n = this.eigene(cfg, nr); if (n && n.s.k[0] !== vor.s.k[0]) this.stat.korrektur++; }
+      return true;
+    }
+
+    /* ---------- Eingaben ---------- */
+    druck(a, v, j) { if (this.neu) this._uhren(j); this.offen.push({ n: ++this.nr, t: a === 'l' && this.vorn ? Math.floor(this.vorn.t) : 0, a, v: v | 0 }); if (this.offen.length > 12) this.offen.shift(); }
+    paket() { return this.offen.map(e => [e.n, e.t, e.a, e.v]); }
+
+    /* ---------- Was gerade zu sehen ist ---------- */
+    eigene(cfg, nr) { return R.voraus(this.neu, cfg, nr, this.offen, Math.floor(this.vorn.t)); }
+    /* andere Schlange zum Takt T: Die Zwischenschritte stehen im Körper des späteren Standes */
+    _zwischen(nr, T) {
+      const l = this.staende; let i = l.length - 1; while (i > 0 && l[i].t > T) i--; const a = l[i].s.find(s => s.nr === nr), b = l[i + 1] && l[i + 1].s.find(s => s.nr === nr);
+      if (!a || !b || l[i].t > T || a.tot || b.tot || T < a.naechst) return a || b; const x = b.k.indexOf(a.k[0]); if (x < 1 || x > 4) return a;
+      const n = Math.min(x, 1 + Math.floor((T - a.naechst) / R.tempo({ t: T }, a))); if (n === x) return Object.assign({}, b, { lahm: a.lahm, schutz: a.schutz });
+      const k = b.k.slice(x - n, x).concat(a.k); k.length = a.k.length; const v = k[1] === undefined ? a.k[0] : k[1]; let d = a.d; for (let e = 0; e < 4; e++) if (R.nachbar({ cfg: { karte: this.karte } }, v, e) === k[0]) d = e; return Object.assign({}, a, { k, d });
+    }
+    bild(cfg, nr, j) {
+      this._uhren(j); this.karte = cfg.karte; const z = this.neu, T = Math.floor(this.hinten.t), ich = nr >= 0 && z.s.some(s => s.nr === nr), v = ich ? this.eigene(cfg, nr) : null, weg = v ? v.weg : [];
+      while (this.staende.length > 2 && this.staende[1].t <= T) this.staende.shift();
+      return { takt: ich ? this.vorn.t : this.hinten.t, z: Object.assign({}, z, { punkt: weg.includes(z.punkt) ? -1 : z.punkt, aepfel: z.aepfel.filter(c => !weg.includes(c)), pu: z.pu.filter(e => !weg.includes(e.c)), s: z.s.map(s => s.nr === nr ? (v ? v.s : s) : this._zwischen(s.nr, T) || s) }) };
+    }
+  }
+  return { Gleichlauf, anteil };
 });
 
 /* src/bestenliste.js */
@@ -3556,9 +3671,10 @@ var qrcode = function() {
   function gleichesNetz(a, b) { if (!a || !b) return null; if (a.v4 && b.v4) return a.v4 === b.v4; if (a.v6 && b.v6) return a.v6 === b.v6; return null; }
 
   /* ---------- Leitung zu einem Gerät ---------- */
+  const mitte = l => { const a = l.slice().sort((x, y) => x - y); return a[a.length >> 1]; };
   class Leitung extends Sender {
     constructor(raum, ziel, anrufer, sid, peer) {      // peer: { ziele: [Kennungen], meta } = Aufbau über den PeerJS-Dienst
-      super(); this.peer = peer || null; this.raum = raum; this.ziel = ziel; this.anrufer = anrufer; this.sid = sid; this.art = 'aus'; this.zuletzt = performance.now(); this.wartend = []; this.zu = false; this.ping = 0; this.folge = 0;
+      super(); this.peer = peer || null; this.raum = raum; this.ziel = ziel; this.anrufer = anrufer; this.sid = sid; this.art = 'aus'; this.zuletzt = performance.now(); this.wartend = []; this.zu = false; this.folge = 0; this.antwort = []; this.messungNeu();
       if (opt.direktVerbieten || !W.RTCPeerConnection) return;
       const pc = this.pc = new RTCPeerConnection({ iceServers: opt.stun });
       pc.onicecandidate = e => { if (e.candidate) this._post({ t: 'ice', c: e.candidate.toJSON() }); };
@@ -3598,14 +3714,22 @@ var qrcode = function() {
       this.melde('weg-bekannt', this.weg);
     }
     /* sicher = kommt garantiert und in Reihenfolge an; sonst darf ein Paket verloren gehen (Spielstand) */
-    schick(o, sicher) {
+    schick(o, sicher, frei) {      /* frei: auf dem Umweg ohne Drosselung (nur kleine, seltene Pakete) */
       if (this.zu) return false; const text = JSON.stringify(o);
-      if (this.art === 'direkt') { const k = sicher ? this.ks : this.kl; if (k.readyState !== 'open') return false; if (!sicher && k.bufferedAmount > 40000) return false; try { k.send(text); return true; } catch (e) { return false; } }
-      if (this.art === 'umweg') { const j = performance.now(); if (!sicher) { if (j - (this._zl || 0) < 140) return false; this._zl = j; } this.raum.schick(this.ziel, { t: 'd', sid: this.sid, f: sicher ? ++this.folge : 0, d: o }, true); return true; }
+      if (this.art === 'direkt') { const k = sicher ? this.ks : this.kl; if (k.readyState !== 'open') return false; if (!sicher && k.bufferedAmount > 16000) return false; try { k.send(text); return true; } catch (e) { return false; } }
+      if (this.art === 'umweg') { const j = performance.now(); if (!sicher && !frei) { if (j - (this._zl || 0) < 140) return false; this._zl = j; } this.raum.schick(this.ziel, { t: 'd', sid: this.sid, f: sicher ? ++this.folge : 0, d: o }, true); return true; }
       return false;
     }
     _rein(text) { this.zuletzt = performance.now(); let o; try { o = JSON.parse(text); } catch (e) { return; } this.verarbeite(o); }
-    verarbeite(o) { this.zuletzt = performance.now(); if (o.t === 'ping') return this.schick({ t: 'pong', z: o.z }, false); if (o.t === 'pong') { this.ping = Math.round(performance.now() - o.z); return; } this.melde('daten', o); }
+    verarbeite(o) { this.zuletzt = performance.now(); if (o.t === 'ping') return this.schick({ t: 'pong', z: o.z }, false, true); if (o.t === 'pong') return this._pong(o.z); this.melde('daten', o); }
+    /* Antwortzeit und Verlust. Im direkten Betrieb kommen die Pings dicht hintereinander: So schläft auch das Funkmodul des Handys zwischen zwei Spielständen nicht ein. */
+    messungNeu() { this.runde = { ms: [], los: 0, ab: performance.now() }; }
+    pingen() { const j = performance.now(); if (this.schick({ t: 'ping', z: j }, false, true)) this.runde.los++; }
+    _pong(z) { const j = performance.now(), ms = j - z; if (!(ms >= 0 && ms < 60000)) return; this.antwort.push({ j, ms }); while (this.antwort.length > 60 || (this.antwort.length > 5 && j - this.antwort[0].j > 5000)) this.antwort.shift(); if (z >= this.runde.ab) this.runde.ms.push(ms); this.melde('ping', ms, j); }
+    /* mittlere Antwortzeit der letzten Sekunden, 0 = noch keine */
+    get ping() { return this.antwort.length ? Math.max(1, Math.round(mitte(this.antwort.map(a => a.ms)))) : 0; }
+    /* ganze Runde: Mittel, schlechtester Wert, verlorene Pakete in Prozent */
+    bilanz() { const { ms, los } = this.runde; if (ms.length < 3) return null; let s = 0; for (const x of ms) if (x > s) s = x; return { m: Math.max(1, Math.round(mitte(ms))), s: Math.round(s), v: Math.max(0, Math.round(100 - ms.length / Math.max(1, los - 1) * 100)) }; }
     schluss() { this.zu = true; this.art = 'aus'; try { this.pc && this.pc.close(); } catch (e) { } }
   }
 
@@ -3615,7 +3739,7 @@ var qrcode = function() {
       super(); this.code = code; this.id = id; this.gen = gen || 1; this.leitungen = new Map(); this.netz = null; this.zu = false;
       this.raum = new Raum(code, id, true, this.gen).on('nachricht', o => this._post(o)).on('peer', (t, v, p) => this._peer(t, v, p)).on('auf', d => this.melde('vermittler', this.raum.offen, d)).on('aus', d => this.melde('vermittler', this.raum.offen, d)).on('belegt', () => this.melde('belegt'));
       netzKennung().then(n => { this.netz = n; this.melde('netz', n); });
-      this._t = setInterval(() => this._puls(), 1000);
+      this._t = setInterval(() => this._puls(), 1000); this._t2 = setInterval(() => { for (const l of this.leitungen.values()) if (l.art === 'direkt') l.pingen(); }, 250);
     }
     /* Anfrage über den PeerJS-Dienst: Angaben stehen im Feld metadata, Absagen gehen durch die fertige Leitung */
     _peer(typ, von, p) {
@@ -3648,12 +3772,14 @@ var qrcode = function() {
       l.on('auf', art => { l.gemeldet = true; this.melde('verbunden', l.ziel, art, l); }).on('weg-bekannt', () => this.melde('art', l.ziel, l)).on('daten', o => { if (o.t === 'tschuess') return this._weg(l, true); this.melde('daten', l.ziel, o); }).on('weg', () => this._weg(l));
     }
     _weg(l, gewollt) { if (this.leitungen.get(l.ziel) !== l) return; this.leitungen.delete(l.ziel); l.schluss(); if (l.gemeldet) this.melde('getrennt', l.ziel, gewollt); }
-    _puls() { const j = performance.now(); if (this._pz && j - this._pz > 4000) for (const l of this.leitungen.values()) l.zuletzt = j; this._pz = j; for (const l of [...this.leitungen.values()]) { if (l.art !== 'aus') l.schick({ t: 'ping', z: j }, false); if (j - l.zuletzt > (l.art === 'umweg' ? 12000 : l.art === 'aus' ? 25000 : 6000)) this._weg(l); } }
+    _puls() { const j = performance.now(); if (this._pz && j - this._pz > 4000) for (const l of this.leitungen.values()) l.zuletzt = j; this._pz = j; for (const l of [...this.leitungen.values()]) { if (l.art === 'umweg') l.pingen(); if (j - l.zuletzt > (l.art === 'umweg' ? 12000 : l.art === 'aus' ? 25000 : 6000)) this._weg(l); } }
     an(id, o, sicher) { const l = this.leitungen.get(id); return l ? l.schick(o, sicher) : false; }
+    /* Wer kommt über einen anderen Anschluss? ich = alle anderen teilen sich einen, nur der Gastgeber nicht (dann läuft das VPN wohl bei ihm) */
+    fremd() { const l = [...this.leitungen.values()].filter(l => l.gemeldet), f = l.filter(l => l.gleich === false); return { ids: f.map(l => l.ziel), ich: f.length > 1 && f.length === l.length && f.every(x => gleichesNetz(x.netz, f[0].netz)) }; }
     alle(o, sicher) { for (const l of this.leitungen.values()) l.schick(o, sicher); }
     rauswurf(id) { const l = this.leitungen.get(id); if (l) { l.schick({ t: 'raus' }, true); setTimeout(() => this._weg(l, true), 300); } }
-    schluss() { this.zu = true; clearInterval(this._t); setTimeout(() => { for (const l of this.leitungen.values()) l.schluss(); this.raum.schluss(); }, 250); }
-    sofortAus() { this.zu = true; clearInterval(this._t); for (const l of this.leitungen.values()) l.schluss(); this.raum.schluss(); }
+    schluss() { this.zu = true; clearInterval(this._t); clearInterval(this._t2); setTimeout(() => { for (const l of this.leitungen.values()) l.schluss(); this.raum.schluss(); }, 250); }
+    sofortAus() { this.zu = true; clearInterval(this._t); clearInterval(this._t2); for (const l of this.leitungen.values()) l.schluss(); this.raum.schluss(); }
   }
 
   /* ---------- Mitspieler ---------- */
@@ -3661,7 +3787,7 @@ var qrcode = function() {
     constructor(code, id, info) {
       super(); this.code = code; this.id = id; this.info = info || {}; this.zu = false; this.gen = 0; this.zustand = 'start'; this.leitung = null; this.netz = null; this.gastNetz = null;
       this.raum = new Raum(code, id, false).on('nachricht', o => this._post(o)).on('peer', (t, v, p) => this._peer(t, v, p)).on('auf', () => { this.melde('vermittler', true); if (this.zustand === 'suche') this._hallo(); }).on('aus', () => this.melde('vermittler', this.raum.offen));
-      this.start = performance.now(); this._t = setInterval(() => this._puls(), 500); this._verbinden();
+      this.start = performance.now(); this._t = setInterval(() => this._puls(), 500); this._t2 = setInterval(() => { if (this.zustand === 'da' && this.leitung && this.leitung.art === 'direkt') this.leitung.pingen(); }, 100); this._verbinden();
     }
     async _verbinden() {
       this.zustand = 'vermittler'; this.melde('schritt', 'vermittler');
@@ -3688,7 +3814,7 @@ var qrcode = function() {
     }
     _da(art, l) { this.zustand = 'da'; l.zuletzt = performance.now(); this.melde('verbunden', art, l); }
     _horche(l) {
-      l.on('weg-bekannt', () => this.melde('art', l)).on('weg', () => this._abriss()).on('gescheitert', () => { if (this.zustand === 'leitung') this.leitungSeit = -1e9; }).on('daten', d => {
+      l.on('weg-bekannt', () => this.melde('art', l)).on('ping', (ms, j) => this.melde('ping', ms, j)).on('weg', () => this._abriss()).on('gescheitert', () => { if (this.zustand === 'leitung') this.leitungSeit = -1e9; }).on('daten', d => {
         if (d.t === 'ja') { this.host = d.id; this.gen = d.gen; this.gastNetz = d.netz; this.gleich = gleichesNetz(this.netz, d.netz); return this.melde('art', l); }
         if (d.t === 'nein') { this.zustand = 'fehler'; return this._fehler(d.g); }
         this.melde('daten', d);
@@ -3715,14 +3841,14 @@ var qrcode = function() {
       if (this.zustand === 'leitung' && this.leitung && j - this.leitungSeit > (opt.direktVerbieten ? 300 : 9000)) {
         this.direktGescheitert = true; this.leitung.umweg(); this.raum.schick(this.host, { t: 'umweg', sid: this.sid });
       }
-      if (this.zustand === 'da' && this.leitung) { const l = this.leitung; if (j - (this._pg || 0) > 1000) { this._pg = j; l.schick({ t: 'ping', z: j }, false); } if (j - l.zuletzt > (l.art === 'umweg' ? 9000 : 3500)) this._abriss(); }
+      if (this.zustand === 'da' && this.leitung) { const l = this.leitung; if (l.art === 'umweg' && j - (this._pg || 0) > 900) { this._pg = j; l.pingen(); } if (j - l.zuletzt > (l.art === 'umweg' ? 9000 : 3500)) this._abriss(); }
     }
     _abriss() { if (this.zu || this.zustand !== 'da') return; log('Verbindung abgerissen'); this.zustand = 'abriss'; this._probeWeg(); if (this.leitung) { this.leitung.schluss(); this.leitung = null; } this.melde('getrennt'); }
     loslassen() { this.zustand = 'abriss'; this._probeWeg(); if (this.leitung) { this.leitung.schluss(); this.leitung = null; } }
     wiederverbinden(geduld) { this.wieder = true; this.geduld = geduld; if (this.raum.offen) this._neueSuche(); else this._verbinden(); }
     schick(o, sicher) { return this.leitung ? this.leitung.schick(o, sicher !== false) : false; }
     _fehler(g) { this.zustand = 'fehler'; log('Fehler: ' + g); this.melde('fehler', g); }
-    schluss() { if (this.leitung && !this.leitung.schick({ t: 'tschuess' }, true)) this.raum.schick(this.host, { t: 'tschuess', sid: this.sid }); this.zu = true; clearInterval(this._t); setTimeout(() => { this._probeWeg(); if (this.leitung) this.leitung.schluss(); this.raum.schluss(); }, 250); }
+    schluss() { if (this.leitung && !this.leitung.schick({ t: 'tschuess' }, true)) this.raum.schick(this.host, { t: 'tschuess', sid: this.sid }); this.zu = true; clearInterval(this._t); clearInterval(this._t2); setTimeout(() => { this._probeWeg(); if (this.leitung) this.leitung.schluss(); this.raum.schluss(); }, 250); }
   }
 
   /* Gibt es zu diesem Code schon einen Gastgeber? Antwort: Generation oder 0 */
@@ -3860,7 +3986,7 @@ var qrcode = function() {
     }
     _eingabe(p, o) {
       if (!p || !o) return;
-      if (o.t === 'l') return this.Z && R.lenken(this.Z, p.nr, o.d); if (o.t === 'f') return this.Z && R.feuern(this.Z, p.nr); if (o.t === 'zl') return this.Z && R.zielen(this.Z, p.nr, o.c);
+      if (o.t === 'e') return this.Z && o.r === this.L.rid && R.eingang(this.Z, p.nr, o.q);      /* Pfeile, Meteorit, Ziel */
       if (o.t === 'ich') { this._aendern(p, o.i); return this.senden(); } if (o.t === 'sn') return this.spruch(p.nr, o.n);
     }
     lenken(d) { if (this.Z) R.lenken(this.Z, this.ich.nr, d); } feuern() { if (this.Z) R.feuern(this.Z, this.ich.nr); } zielen(c) { if (this.Z) R.zielen(this.Z, this.ich.nr, c); }
@@ -3882,10 +4008,10 @@ var qrcode = function() {
       L.erg = null; L.rid = Math.random().toString(36).slice(2, 12); L.phase = 'info'; this.infoBis = jetzt() + INFO_MS; L.info = INFO_MS; this.senden(); return true;
     }
     infoWeiter() { if (this.L.phase === 'info') this.infoBis = 0; }
-    _los() { const L = this.L; this.Z = R.neu(L.cfg, Object.values(L.teil).map(t => ({ nr: t.nr, grad: t.grad, team: t.team, bot: t.bot }))); for (const s of this.Z.s) { const p = L.spieler.find(p => p.nr === s.nr); if (p && !p.da) s.weg = true; } L.phase = 'spiel'; this.rest = 0; this.letzte = jetzt(); this.senden(); this._stand(true); }
+    _los() { const L = this.L; this.Z = R.neu(L.cfg, Object.values(L.teil).map(t => ({ nr: t.nr, grad: t.grad, team: t.team, bot: t.bot }))); for (const s of this.Z.s) { const p = L.spieler.find(p => p.nr === s.nr); if (p && !p.da) s.weg = true; } L.phase = 'spiel'; this.rest = 0; this.letzte = jetzt(); if (this.netz) for (const l of this.netz.leitungen.values()) l.messungNeu(); this.senden(); this._stand(true); }
     abbrechen() { if (this.Z && this.L.phase === 'spiel') { R.beenden(this.Z); this._fertig(true); } }
     _fertig(abbruch) {
-      const L = this.L; this._stand(true); L.erg = R.ergebnis(this.Z); if (abbruch) L.erg.abbruch = true;
+      const L = this.L; this._stand(true); L.erg = R.ergebnis(this.Z); if (abbruch) L.erg.abbruch = true; L.erg.netz = this._bilanz();
       if (L.tur) for (const e of L.erg.liste) { const pt = L.erg.teams ? (L.erg.teams.find(t => t.team === e.team).platz === 1 ? 3 : 0) : TURNIERPUNKTE[e.platz - 1] || 0; e.tp = pt; const a = this._turnierplatz(L.teil[e.nr]); a.nr = e.nr; a.p += pt; a.s += e.punkte; }
       L.phase = 'ende'; for (const p of L.spieler) p.bereit = p.bot; L.spieler = L.spieler.filter(p => p.da || !p.fort); this.senden();
     }
@@ -3902,13 +4028,17 @@ var qrcode = function() {
       if (this.L.phase !== 'spiel' || this.L.pause || this.angehalten) return;
       this.rest += Math.min(dt, 250) * R.TPS / 1000; let neu = false;
       while (this.rest >= 1) { this.rest--; const vor = this.Z.evi, k = this.Z.s.map(s => s.k[0]).join(); R.takt(this.Z); if (this.Z.evi !== vor || this.Z.s.map(s => s.k[0]).join() !== k) neu = true; if (this.Z.phase === 'ende') { this._fertig(); return; } }
-      if (neu || j - (this.zs || 0) > 250) { this.zs = j; this._stand(false); }
+      if (neu || j - (this.zs || 0) >= (this.netz ? 45 : 250)) { this.zs = j; this._stand(false); }
     }
+    /* Verbindung jedes Mitspielers in dieser Runde, fürs Ergebnis */
+    _bilanz() { const aus = []; if (this.netz) for (const p of this.menschen()) { const l = this.netz.leitungen.get(p.id), b = l && this.L.teil[p.nr] && l.bilanz(); if (b) aus.push(Object.assign({ nr: p.nr, w: p.weg }, b)); } return aus; }
+    /* Antwortzeiten für die Anzeige: Nummer -> Millisekunden */
+    _pings() { const aus = {}; for (const p of this.menschen()) { const l = p.da && this.netz.leitungen.get(p.id); if (l && l.ping) aus[p.nr] = l.ping; } this.netz.alle({ t: 'pg', p: aus }, false); this.melde('pings', aus); }
     _sekunde() {
       const j = jetzt(), L = this.L; if (this.zu) return;
       for (const [id, t] of [...this.trennung]) { const p = L.spieler.find(p => p.id === id); if (!p || p.da) { this.trennung.delete(id); continue; } const s = this.Z && R.finde(this.Z, p.nr); if (L.phase === 'spiel' && s && !s.tot && j - t > 12000 && !L.pause) { s.tot = this.Z.t; s.k = []; this.senden(); } if ((L.phase === 'lobby' || L.phase === 'ende') && j - t > 25000) { this.trennung.delete(id); this._entfernen(p); } }
       if (this.netz) {
-        this.netz.alle({ t: 'voll', L, Z: L.phase === 'spiel' ? Object.assign({}, this.Z, { ev: [] }) : null, ir: L.phase === 'info' ? Math.max(0, this.infoBis - j) : 0 }, true);
+        this._pings(); this.netz.alle({ t: 'voll', L, Z: L.phase === 'spiel' ? Object.assign({}, this.Z, { ev: [] }) : null, ir: L.phase === 'info' ? Math.max(0, this.infoBis - j) : 0 }, true);
       }
     }
     /* ---------- Gastgeberwechsel: neues Gerät macht mit der letzten Sicherung weiter ---------- */
@@ -3931,7 +4061,7 @@ var qrcode = function() {
 /* HRML – Oberfläche: Menüs, Lobby, Spielansicht, Ergebnis, Fehlererklärungen. */
 (function () {
   'use strict';
-  const R = HRegeln, BL = HBesten, B = HBild, N = HNetz, T = HTon, { Spielleiter, EINST, VERSION } = HLeitung;
+  const R = HRegeln, BL = HBesten, B = HBild, N = HNetz, T = HTon, { Spielleiter, EINST, VERSION } = HLeitung, { Gleichlauf } = HGleich;
   const $ = s => document.querySelector(s);
   const h = (tag, a, ...k) => { const [t, ...kl] = tag.split('.'), e = document.createElement(t || 'div'); if (kl.length) e.className = kl.join(' '); for (const [n, v] of Object.entries(a || {})) { if (v === undefined || v === null || v === false) continue; if (n.startsWith('on')) e.addEventListener(n.slice(2), v); else if (n === 'style') e.style.cssText = v; else if (n in e && typeof v !== 'string') e[n] = v; else e.setAttribute(n, v === true ? '' : v); } for (const x of k.flat(9)) if (x !== null && x !== undefined && x !== false) e.append(x); return e; };
   const ICON = {
@@ -3955,7 +4085,7 @@ var qrcode = function() {
   const ichInfo = () => ({ name: P.name, farbe: P.farbe, muster: P.muster, hut: P.hut, augen: P.augen, grad: P.grad, meteor: P.meteor, lade: P.lade, version: VERSION });
 
   /* ---------- Zustand ---------- */
-  const S = { rolle: '', SL: null, MS: null, L: null, z: null, zAn: 0, seite: '', voll: null, meinNr: -1, leute: new Map(), warn: 3, zielt: false, namen: 0, lost: '', leitungsArt: '', gleich: null, uebung: false };
+  const S = { rolle: '', SL: null, MS: null, L: null, z: null, zAn: 0, seite: '', voll: null, meinNr: -1, leute: new Map(), warn: 3, zielt: false, namen: 0, lost: '', leitungsArt: '', gleich: null, uebung: false, G: new Gleichlauf(), pings: {} };
   let bild, spielLauf = 0;
 
   /* ---------- Fehler, die vorkommen können, mit Lösung ---------- */
@@ -3974,11 +4104,28 @@ var qrcode = function() {
     alt: ['Dieser Browser reicht nicht', 'HRML braucht einen aktuellen Browser mit direkten Verbindungen.', ['iPhone und iPad: Safari ab iOS 15', 'Android: Chrome, Firefox oder Samsung Internet in aktueller Version']],
     code: ['Code unvollständig', 'Der Code hat vier Zeichen.', []]
   };
+  /* ---------- Verbindungsanzeige ---------- */
+  const guete = ms => ms <= 60 ? 'gut' : ms <= 130 ? 'mittel' : 'schlecht';
+  const namen = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' und ' + l[l.length - 1] : l[0];
+  function pingZeigen(e, nr) { const ms = S.pings[nr]; e.hidden = !ms; if (!ms) return; e.textContent = ms > 999 ? '> 1 s' : ms + ' ms'; e.dataset.g = guete(ms); }
+  function neuePings(p) {
+    S.pings = p || {}; if (S.rolle === 'gast' && S.L) for (const s of S.L.spieler) if (!s.bot && s.id !== MEINID) lahm.set(s.id, S.pings[s.nr] > 150 ? (lahm.get(s.id) || 0) + 1 : 0);
+    if (S.seite === 'spiel' && SP) for (const nr in SP.chips) pingZeigen(SP.chips[nr].g, nr); if (S.seite === 'lobby' && LB) { for (const e of LB.liste.querySelectorAll('.ping')) pingZeigen(e, e.dataset.nr); lobbyHinweis(); }
+  }
+  const lahm = new Map();       /* Sekunden in Folge mit langsamer Antwort, nur beim Gastgeber */
+  /* Hinweis an den Gastgeber vor dem Start */
+  function gastHinweis() {
+    if (S.rolle !== 'gast' || S.uebung || !S.SL || !S.SL.netz) return null; const l = S.L.spieler.filter(p => !p.bot && p.da && p.id !== MEINID), f = S.SL.netz.fremd(), n = a => namen(a.map(p => p.name)), sind = a => a.length > 1 ? ' sind ' : ' ist ';
+    if (f.ich) return ['Auf deinem Handy läuft vermutlich ein VPN', 'Alle anderen kommen über denselben Anschluss, nur du nicht. Schalte VPN oder Tailscale aus und eröffne das Spiel neu, sonst kann es bei den anderen ruckeln.'];
+    const u = l.filter(p => p.weg === 'umweg' || p.weg === 'netz' || f.ids.includes(p.id)); if (u.length) return [n(u) + sind(u) + 'nicht direkt im WLAN verbunden', 'Das kann ruckeln. Geht alle in dasselbe WLAN und schaltet VPN oder Tailscale aus, auch auf deinem Handy. Danach neu beitreten.'];
+    const z = l.filter(p => lahm.get(p.id) >= 4); if (z.length) return ['Langsame Verbindung bei ' + n(z), 'Näher an den Router gehen hilft oft, ebenso das 5-GHz-WLAN.']; return null;
+  }
   function leitungsHinweis() {
+    if (S.rolle === 'gast') return gastHinweis();
     if (S.rolle !== 'mit') return null; const a = S.leitungsArt; if (a === 'wlan' || !a || a === 'direkt') return null;
     const mobil = S.MS && S.MS.netz && S.MS.netz.mobil, wie = a === 'umweg' ? 'Ihr spielt über das Internet, das kann ruckeln.' : 'Ihr spielt direkt, aber über das Internet.';
     if (mobil) return ['Du bist über mobile Daten verbunden', wie + ' Schalte WLAN ein und geh in dasselbe WLAN wie der Gastgeber.']; if (S.gleich === false) return ['Ihr seid nicht im selben WLAN', wie + ' Geh in dasselbe WLAN wie der Gastgeber. VPN oder „Privat-Relay“ (iPhone) können das auch vortäuschen.'];
-    if (S.gleich === true && a === 'umweg') return ['Dieses WLAN trennt die Geräte voneinander', wie + ' Das ist typisch für Gast-WLANs. ' + FRITZ + ' Oder nehmt beide das normale WLAN. Auf dem iPhone muss der Browser unter Einstellungen → Datenschutz → Lokales Netzwerk erlaubt sein.']; if (a === 'umweg') return ['Keine direkte Verbindung möglich', wie + ' Prüft: selbes WLAN, kein VPN, kein Gast-WLAN. ' + FRITZ]; return null;
+    if (S.gleich === true && a === 'umweg') return ['Dieses WLAN trennt die Geräte voneinander', wie + ' Das ist typisch für Gast-WLANs. ' + FRITZ + ' Oder nehmt beide das normale WLAN. Auf dem iPhone muss der Browser unter Einstellungen → Datenschutz → Lokales Netzwerk erlaubt sein.']; if (a === 'umweg') return ['Keine direkte Verbindung möglich', wie + ' Prüft: selbes WLAN, kein VPN oder Tailscale, kein Gast-WLAN. ' + FRITZ]; return null;
   }
 
   /* ---------- Rahmen ---------- */
@@ -4114,7 +4261,7 @@ var qrcode = function() {
   function hilfe() {
     const exbild = a => { const c = h('canvas', { width: '72', height: '72' }); B.extraBild(c, a); return c; };
     zeige('hilfe', kopf('So geht’s', menue), h('p.hinweis.warn', null, 'Das Wichtigste steht gleich da. Mit dem Plus klappst du die Einzelheiten auf.'),
-      abschnitt('Grundregeln', auf('Äpfel sammeln', 'Jeder Apfel bringt einen Punkt und macht dich länger.', ['Es zählt immer nur ein Apfel. Ist er weg, erscheint sofort der nächste.', 'Mehr gibt es nur durch das Extra „Apfelregen“.']), auf('Leben verlieren', 'Stößt du irgendwo an, kostet das ein Leben.', GENAU.leben), auf('Keine Leben mehr', 'Nach 30 s bist du wieder dabei.', ['Du startest mit 4 Gliedern und allen Leben, deine Punkte bleiben.', 'Bei „Letzter Überlebender“ bleibst du draußen, genauso, wenn die Runde vorher endet.']), auf('Steuerung', 'Pfeil antippen, die Schlange biegt sofort ab.', ['Umdrehen auf der Stelle geht nicht.', 'Ob das Kreuz links oder rechts liegt, wählst du in den Einstellungen.', 'Am Rechner: Pfeiltasten, Leertaste für den Meteoriten.'])),
+      abschnitt('Grundregeln', auf('Äpfel sammeln', 'Jeder Apfel bringt einen Punkt und macht dich länger.', ['Es zählt immer nur ein Apfel. Ist er weg, erscheint sofort der nächste.', 'Mehr gibt es nur durch das Extra „Apfelregen“.']), auf('Leben verlieren', 'Stößt du irgendwo an, kostet das ein Leben.', GENAU.leben), auf('Keine Leben mehr', 'Nach 30 s bist du wieder dabei.', ['Du startest mit 4 Gliedern und allen Leben, deine Punkte bleiben.', 'Bei „Letzter Überlebender“ bleibst du draußen, genauso, wenn die Runde vorher endet.']), auf('Antwortzeit', 'Die Zahl in ms zeigt, wie schnell die Verbindung ist.', ['Sie steht in der Lobby und im Spiel neben jedem Mitspieler, nach der Runde unter „Verbindung“.', 'Grün bis 60 ms, gelb bis 130 ms, darüber rot.', 'Deine Schlange biegt trotzdem sofort ab. Bei schlechter Verbindung springt sie dafür ab und zu kurz.', 'Was hilft: dasselbe WLAN, VPN oder Tailscale aus, näher an den Router.']), auf('Steuerung', 'Pfeil antippen, die Schlange biegt sofort ab.', ['Umdrehen auf der Stelle geht nicht.', 'Ob das Kreuz links oder rechts liegt, wählst du in den Einstellungen.', 'Am Rechner: Pfeiltasten, Leertaste für den Meteoriten.'])),
       abschnitt('Schwierigkeit', h('p.hinweis', { style: 'margin:0 0 8px' }, 'Jeder wählt für sich, alle spielen zusammen.'), h('table', null, h('tr', null, h('th'), h('th', null, 'Leben'), h('th', null, 'Felder je s'), h('th', null, 'Warnung')), Object.values(R.GRAD).map(g => h('tr', null, h('th', null, g.name), h('td', null, g.leben), h('td', null, felder(g.schritt)), h('td', null, g.warn + ' s')))), auf('Computer-Gegner', 'Bis zu fünf, jeder mit eigener Stufe.', GENAU.computer)),
       abschnitt('Runden und Modi', auf('Punktejagd', 'Meiste Punkte nach Ablauf der Zeit.', GENAU.punkte), auf('Letzter Überlebender', 'Ohne Zeitlimit, wer raus ist, bleibt raus.', GENAU.ueberleben), auf('Turnier', '3 oder 5 Runden mit Gesamtwertung.', GENAU.turnier), auf('Teams', 'Rot gegen Blau.', GENAU.teams), auf('Finale', 'In den letzten 30 s zählen Punkte doppelt.', GENAU.finale), auf('Rache', 'Ohne Leben weiter Meteoriten abfeuern.', GENAU.rache), auf('Nächster Apfel', 'Blass zu sehen, bevor er dran ist.', GENAU.voraus)),
       abschnitt('Meteoriten', auf('Einschläge', 'Rote Felder warnen dich. Einfach 3 s vorher, Mittel 2, Schwer 1.', GENAU.meteor), auf('Eigener Meteorit', 'Ist die Taste voll, darfst du selbst einen werfen.', GENAU.eigen), auf('Meteoriten-Chaos', 'Einschläge werden immer häufiger.', GENAU.chaos)),
@@ -4144,7 +4291,7 @@ var qrcode = function() {
     S.SL = new Spielleiter(sicherung ? { id: MEINID, netz, sicherung, gen } : { id: MEINID, netz, code, ich: ichInfo(), einst: P.einst }); hoere(S.SL); S.SL.on('neu', p => { if (!p.bot) { melde(p.name + ' ist dabei'); T.fx('nachricht'); } }); S.SL.senden(); wach(true);
     setTimeout(() => { if (S.SL && S.SL.netz === netz && !netz.raum.offen) { vermittler = 'aus'; if (S.seite === 'lobby') { lobbyNeu(); fehler(navigator.onLine === false ? 'offline' : 'vermittler', () => { verlassen(); eroeffnen(); }); } } }, 11000);
   }
-  function hoere(sl) { sl.on('lobby', L => neueL(L)).on('stand', z => neuerStand(z)).on('spruch', (nr, n) => spruch(nr, n)); if (sl.L) neueL(sl.L); }
+  function hoere(sl) { sl.on('lobby', L => neueL(L)).on('stand', z => neuerStand(z)).on('spruch', (nr, n) => spruch(nr, n)).on('pings', p => neuePings(p)); if (sl.L) neueL(sl.L); }
   /* Link: #CODE oder #CODE~eigener-vermittler. Der Zusatz gilt nur für diese Sitzung. */
   const zusatzAus = t => { const m = String(t || '').match(/#[A-Za-z0-9]{4}~([A-Za-z0-9.:-]+)$/), e = m ? m[1].toLowerCase() : ''; return N.eigenOk(e) ? e : ''; };
   function codeAus(t) { t = String(t || ''); const m = t.match(/#([A-Za-z0-9]{4})(~[A-Za-z0-9.:-]+)?$/); return (m ? m[1] : t).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); }
@@ -4169,7 +4316,7 @@ var qrcode = function() {
     ms.on('schritt', s => { if (S.MS !== ms) return; const n = ks.indexOf(s); ks.forEach((k, i) => { l[k].dataset.st = i < n ? 'ok' : i === n ? 'laeuft' : 'offen'; }); if (s === 'leitung') setTimeout(() => { if (S.MS === ms && ms.zustand === 'leitung') notiz.textContent = 'Das dauert länger als üblich. Fragt dein Browser nach dem Zugriff auf das lokale Netzwerk, erlaube ihn. Klappt es nicht direkt, nehme ich gleich den Umweg über das Internet.'; }, 4500); });
     ms.on('verbunden', (art, lt) => { if (S.MS !== ms) return; const wieder = !!S.lost; S.lost = ''; S.leitungsArt = art; S.gleich = ms.gleich; for (const k of ks) l[k].dataset.st = 'ok'; if (wieder) { melde('Wieder verbunden'); banner(); } ms.schick({ t: 'L?' }); wach(true); lobbyHinweis(); });
     ms.on('art', lt => { if (S.MS !== ms) return; S.leitungsArt = lt.weg === 'wlan' || (lt.weg === 'netz' && ms.gleich === true) ? 'wlan' : lt.weg; S.gleich = ms.gleich; lobbyHinweis(); });
-    ms.on('daten', o => { if (S.MS === ms) mitDaten(o); });
+    ms.on('daten', o => { if (S.MS === ms) mitDaten(o); }); ms.on('ping', (x, j) => { if (S.MS === ms) S.G.ping(x, j); });
     ms.on('getrennt', () => { if (S.MS !== ms) return; if (S.schluss) return; S.lost = 'Verbindung verloren, verbinde neu …'; banner(); ms.wiederverbinden(geduld()); });
     ms.on('fehler', g => {
       if (S.MS !== ms) return; if (g === 'gastgeberweg' && S.voll && rang() >= 0) return uebernehmen(); if (S.lost && (g === 'offline' || g === 'vermittler')) { S.lost = g === 'offline' ? 'Kein Internet. Warte auf Verbindung …' : 'Vermittler nicht erreichbar, versuche es weiter …'; banner(); return setTimeout(() => { if (S.MS === ms) ms.wiederverbinden(geduld()); }, 2500); }
@@ -4181,10 +4328,10 @@ var qrcode = function() {
   function rang() { const L = S.voll && S.voll.L; if (!L) return 0; return L.spieler.filter(p => !p.bot && p.da && p.id !== L.host).findIndex(p => p.id === MEINID); }
   function uebernehmen() { const v = S.voll, gen = (v.L.gen || 1) + 1; N.log('Übernehme als Gastgeber, Generation ' + gen); if (S.MS) { const m = S.MS; S.MS = null; m.loslassen(); m.schluss(); } S.lost = ''; banner(); melde('Du bist jetzt Gastgeber'); gastgeberStart(v.L.code, gen, v); }
   function mitDaten(o) {
-    if (o.t === 'L') neueL(o.L); else if (o.t === 'z') neuerStand(o.z); else if (o.t === 'voll') { S.voll = { L: o.L, Z: o.Z || (S.voll && o.L.phase === 'spiel' ? S.voll.Z : null) }; if (!S.L || S.L.phase !== o.L.phase || S.L.spieler.length !== o.L.spieler.length) neueL(o.L); } else if (o.t === 'sn') spruch(o.nr, o.n); else if (o.t === 'raus') { S.schluss = true; verlassen(); if (S.seite === 'spiel') menue(); fehler('raus'); }
+    if (o.t === 'L') neueL(o.L); else if (o.t === 'z') neuerStand(o.z); else if (o.t === 'voll') { S.voll = { L: o.L, Z: o.Z || (S.voll && o.L.phase === 'spiel' ? S.voll.Z : null) }; if (!S.L || S.L.phase !== o.L.phase || S.L.spieler.length !== o.L.spieler.length) neueL(o.L); } else if (o.t === 'sn') spruch(o.nr, o.n); else if (o.t === 'pg') neuePings(o.p); else if (o.t === 'raus') { S.schluss = true; verlassen(); if (S.seite === 'spiel') menue(); fehler('raus'); }
     else if (o.t === 'zu') { if (o.weiter && S.voll) { S.lost = 'Der Gastgeber ist gegangen. Das Spiel geht gleich weiter …'; banner(); const r = rang(); if (r === 0) return uebernehmen(); const m = S.MS; m.loslassen(); setTimeout(() => { if (S.MS === m) m.wiederverbinden(geduld()); }, 900); } else { S.schluss = true; verlassen(); if (S.seite === 'spiel') menue(); fehler('zu'); } }
   }
-  function verlassen() { stoppSpiel(); if (S.SL) { S.SL.schluss(false); S.SL = null; } if (S.MS) { S.MS.schluss(); S.MS = null; } Object.assign(S, { rolle: '', L: null, z: null, voll: null, lost: '', leitungsArt: '', gleich: null, schluss: false, meinNr: -1, uebung: false, schau: false }); vermittler = ''; banner(); wach(false); dialogZu(); }
+  function verlassen() { stoppSpiel(); if (S.SL) { S.SL.schluss(false); S.SL = null; } if (S.MS) { S.MS.schluss(); S.MS = null; } Object.assign(S, { rolle: '', L: null, z: null, voll: null, lost: '', leitungsArt: '', gleich: null, schluss: false, meinNr: -1, uebung: false, schau: false, G: new Gleichlauf(), pings: {} }); vermittler = ''; banner(); wach(false); dialogZu(); }
   function gehen() {
     if (S.uebung || S.schau) return menue(); if (S.rolle === 'gast') { const n = S.SL.menschen().filter(p => p.da).length > 1; return dialog('Spiel verlassen?', n ? 'Du bist der Gastgeber. Ein anderes Gerät kann für dich weitermachen.' : 'Die Lobby wird geschlossen.', null, [['Bleiben'], n ? ['Für alle beenden', menue] : null, n ? ['Weitergeben und gehen', () => { S.SL.schluss(true); S.SL = null; menue(); }, true] : ['Verlassen', menue, true]].filter(Boolean)); }
     dialog('Spiel verlassen?', 'Deine Punkte dieser Runde bleiben stehen. Mit demselben Code kommst du wieder rein.', null, [['Bleiben'], ['Verlassen', menue, true]]);
@@ -4194,7 +4341,7 @@ var qrcode = function() {
   /* ---------- Lobby ---------- */
   let LB = null; const adresse = c => location.origin + location.pathname + '#' + anhang(c);
   function neueL(L) {
-    S.L = L; if (S.rolle === 'mit') S.voll = { L, Z: S.voll && L.phase === 'spiel' ? S.voll.Z : null }; const ich = L.spieler.find(p => p.id === MEINID); if (ich) S.meinNr = ich.nr; bestAufnehmen(L); if (S.schau) return schauL(L);
+    if (S.L && S.L.rid !== L.rid) S.G.leeren(); S.L = L; if (S.rolle === 'mit') S.voll = { L, Z: S.voll && L.phase === 'spiel' ? S.voll.Z : null }; const ich = L.spieler.find(p => p.id === MEINID); if (ich) S.meinNr = ich.nr; bestAufnehmen(L); if (S.schau) return schauL(L);
     if (L.phase === 'info' && S.seite !== 'info' && !S.uebung) return infoSeite(); if (L.phase === 'spiel' && S.seite !== 'spiel') return spielSeite(); if (L.phase === 'ende' && S.seite !== 'ende' && S.seite !== 'lobby' && S.seite !== 'aussehen' && S.seite !== 'einstellungen') { stoppSpiel(); return setTimeout(ergebnisSeite, S.seite === 'spiel' ? 900 : 0); }
     if (L.phase === 'lobby' && !['lobby', 'aussehen', 'einstellungen'].includes(S.seite)) return lobby(); if (S.seite === 'lobby') lobbyNeu(); if (S.seite === 'ende') endeNeu(); if (S.seite === 'spiel') { hudNeu(); banner(); } status();
   }
@@ -4242,25 +4389,29 @@ var qrcode = function() {
   }
   const rundeInfo = (L, c) => { const m = L.spieler.filter(p => !p.bot && p.da), e = c || L.einst; return [['Karte', R.KARTEN[e.karte] || 'Zufall'], ['Modus', e.modus === 'punkte' ? 'Punktejagd' : 'Letzter Überlebender'], ['Rundenzeit', e.modus === 'punkte' ? zeit(e.dauer) + ' min' : 'Ohne Limit'], ['Ohne Leben', e.modus === 'punkte' ? '30 s Pause, dann neu' : 'ausgeschieden'], ['Meteoriten', 'etwa alle ' + (c ? c.meteor : R.schnitt(m.map(p => p.meteor))) + ' s' + (e.chaos ? ', immer häufiger' : '')], ['Eigener Meteorit', 'lädt ' + (c ? c.lade : R.schnitt(m.map(p => p.lade))) + ' s'], ['Extras', extrasText(e)], ['Teams', e.teams ? 'Rot gegen Blau' : 'aus'], e.modus === 'punkte' ? ['Finale', e.finale && e.dauer > 45 ? 'letzte 30 s doppelt' : 'aus'] : null, ['Rache', e.rache ? 'an' : 'aus'], ['Nächster Apfel', e.voraus ? 'vorher zu sehen' : 'aus'], L.einst.turnier ? ['Turnier', L.tur && L.phase === 'info' ? 'Runde ' + L.tur.runde + ' von ' + L.tur.von : L.einst.turnier + ' Runden'] : null].filter(Boolean); };
   const WEG = { gast: 'Gastgeber', wlan: 'WLAN', netz: 'Internet', umweg: 'Internet-Umweg', offen: 'verbunden', bot: 'Computer' };
+  const pingFeld = nr => { const e = h('span.ping', { 'data-nr': nr, title: 'Antwortzeit' }); pingZeigen(e, nr); return e; };
   const botMerken = () => { P.einst.bots = S.SL.L.einst.bots; merken(); };
   const stufeKnopf = p => h('button.grad.stufeknopf.' + p.grad, { 'aria-label': p.name + ': ' + R.GRAD[p.grad].name + ', Stufe ändern', onclick: () => { const g = Object.keys(R.GRAD); T.fx('tipp'); S.SL.botStufe(p.nr, g[(g.indexOf(p.grad) + 1) % g.length]); } }, R.GRAD[p.grad].name);
   const gradMarke = g => h('span.grad.' + g, null, R.GRAD[g].name);
   function lobbyNeu() {
     if (!LB || S.seite !== 'lobby') return; const L = S.L, ich = L.spieler.find(p => p.id === MEINID); if (!ich) return;
     LB.verm.hidden = !(S.rolle === 'gast' && vermittler !== 'an'); LB.verm.textContent = vermittler === 'aus' ? 'Gerade ist kein Vermittler erreichbar. Neue Mitspieler können noch nicht beitreten, ich verbinde weiter.' : 'Lobby wird angemeldet …';
-    LB.liste.replaceChildren(...L.spieler.map(p => h('li' + (p.id === MEINID ? '.ich' : '') + (p.da ? '' : '.fort'), { style: '--f:' + B.farbe(p.farbe, 'peppig') }, portrait(p), h('div', null, h('b', null, p.name), h('small', null, (p.da ? WEG[p.weg] || '' : 'Verbindung weg, wartet …') + (L.einst.teams ? ' · Team ' + (p.team ? 'Blau' : 'Rot') : ''))), p.bot && S.rolle === 'gast' ? stufeKnopf(p) : gradMarke(p.grad), p.bot ? null : h('span.bereit' + (p.bereit ? '.ja' : ''), { 'aria-label': p.bereit ? 'bereit' : 'nicht bereit' }, p.bereit ? icon('haken') : p.id === L.host ? '' : '…'), S.rolle === 'gast' && p.id !== MEINID ? h('button.eck.klein', { 'aria-label': p.name + ' entfernen', onclick: () => p.bot ? (S.SL.rauswerfen(p.nr), botMerken()) : dialog(p.name + ' entfernen?', '', null, [['Nein'], ['Entfernen', () => S.SL.rauswerfen(p.nr), true]]) }, icon('kreuz')) : null)));
+    LB.liste.replaceChildren(...L.spieler.map(p => h('li' + (p.id === MEINID ? '.ich' : '') + (p.da ? '' : '.fort'), { style: '--f:' + B.farbe(p.farbe, 'peppig') }, portrait(p), h('div', null, h('b', null, p.name), h('small', null, (p.da ? WEG[p.weg] || '' : 'Verbindung weg, wartet …') + (L.einst.teams ? ' · Team ' + (p.team ? 'Blau' : 'Rot') : ''), p.bot || !p.da ? null : pingFeld(p.nr))), p.bot && S.rolle === 'gast' ? stufeKnopf(p) : gradMarke(p.grad), p.bot ? null : h('span.bereit' + (p.bereit ? '.ja' : ''), { 'aria-label': p.bereit ? 'bereit' : 'nicht bereit' }, p.bereit ? icon('haken') : p.id === L.host ? '' : '…'), S.rolle === 'gast' && p.id !== MEINID ? h('button.eck.klein', { 'aria-label': p.name + ' entfernen', onclick: () => p.bot ? (S.SL.rauswerfen(p.nr), botMerken()) : dialog(p.name + ' entfernen?', '', null, [['Nein'], ['Entfernen', () => S.SL.rauswerfen(p.nr), true]]) }, icon('kreuz')) : null)));
     LB.zs.hidden = !L.zuschauer.length; LB.zs.textContent = L.zuschauer.length === 1 ? 'Ein Gerät schaut zu.' : L.zuschauer.length + ' Geräte schauen zu.';
     LB.grad.setz(ich.grad); const hoeher = L.spieler.filter(p => p !== ich && !p.bot && p.da && R.GRAD[p.grad].stufe > R.GRAD[ich.grad].stufe).sort((a, b) => R.GRAD[b.grad].stufe - R.GRAD[a.grad].stufe); LB.anspo.hidden = !hoeher.length;
     if (hoeher.length) { const top = hoeher.filter(p => p.grad === hoeher[0].grad), n = top.map(p => p.name); LB.anspo.textContent = 'Du spielst leichter als ' + hoeher.length + (hoeher.length === 1 ? ' andere Person. ' : ' andere. ') + (n.length > 1 ? n.slice(0, -1).join(', ') + ' und ' + n[n.length - 1] + ' spielen' : n[0] + ' spielt') + ' auf ' + R.GRAD[hoeher[0].grad].name + '. Ziehst du mit?'; }
     LB.team.hidden = !L.einst.teams; LB.teamw.setz(ich.team); const m = L.spieler.filter(p => !p.bot && p.da); LB.schnitt.textContent = 'Es gilt der Durchschnitt aller Mitspieler: Meteoriten alle ' + R.schnitt(m.map(p => p.meteor)) + ' s, eigener lädt ' + R.schnitt(m.map(p => p.lade)) + ' s.';
     if (S.rolle !== 'gast') LB.runde.replaceChildren(...rundeInfo(L).flatMap(([a, b]) => [h('dt', null, a), h('dd', null, b)])); else if (LB.botr) { const b = L.spieler.filter(p => p.bot); LB.botr.setz(b.length); LB.botw.setz(!b.length ? L.einst.botgrad : b.every(p => p.grad === b[0].grad) ? b[0].grad : ''); LB.botplus.hidden = L.spieler.length >= HLeitung.MAX; LB.bothin.hidden = !b.length; }
-    fussNeu(LB.fuss);
+    fussNeu(LB.fuss); lobbyHinweis();
   }
   function fussNeu(f) {
-    const L = S.L, ich = L.spieler.find(p => p.id === MEINID); if (!ich) return; if (S.rolle === 'gast') { const fehlt = S.SL.fehlt(); f.replaceChildren(h('p', { 'aria-live': 'polite' }, fehlt || (L.spieler.length < 2 ? 'Du bist noch allein. Du kannst trotzdem starten.' : 'Alle sind bereit.')), h('button.knopf.haupt.voll' + (fehlt ? '.matt' : ''), { onclick: () => { T.wecken(); if (S.SL.fehlt()) return melde(S.SL.fehlt()); T.fx('bereit'); S.SL.starten(); } }, L.phase === 'ende' ? (L.tur && L.tur.runde < L.tur.von ? 'Nächste Turnierrunde' : 'Revanche starten') : 'Runde starten')); }
+    const L = S.L, ich = L.spieler.find(p => p.id === MEINID); if (!ich) return; if (S.rolle === 'gast') { const fehlt = S.SL.fehlt(); f.replaceChildren(h('p', { 'aria-live': 'polite' }, fehlt || (L.spieler.length < 2 ? 'Du bist noch allein. Du kannst trotzdem starten.' : 'Alle sind bereit.' + (gastHinweis() ? ' ' + gastHinweis()[0] + '.' : ''))), h('button.knopf.haupt.voll' + (fehlt ? '.matt' : ''), { onclick: () => { T.wecken(); if (S.SL.fehlt()) return melde(S.SL.fehlt()); T.fx('bereit'); S.SL.starten(); } }, L.phase === 'ende' ? (L.tur && L.tur.runde < L.tur.von ? 'Nächste Turnierrunde' : 'Revanche starten') : 'Runde starten')); }
     else { const host = L.spieler.find(p => p.id === L.host); f.replaceChildren(h('p', { 'aria-live': 'polite' }, ich.bereit ? 'Warte, bis ' + (host ? host.name : 'der Gastgeber') + ' startet.' : 'Melde dich bereit, wenn alles passt.'), h('button.knopf.voll' + (ich.bereit ? '.an' : '.haupt'), { 'aria-pressed': String(ich.bereit), onclick: () => { T.wecken(); T.fx('bereit'); aendern({ bereit: !ich.bereit }); } }, ich.bereit ? icon('haken') : null, ich.bereit ? 'Bereit' : L.phase === 'ende' ? 'Bereit für die Revanche' : 'Ich bin bereit')); }
   }
-  function lobbyHinweis() { if (!LB || S.seite !== 'lobby') return; const t = leitungsHinweis(); LB.hin.hidden = !t; if (t) LB.hin.replaceChildren(icon('achtung'), h('div', null, h('b', null, t[0]), h('p', null, t[1])), h('button.knopf', { onclick: () => { const c = S.code; melde('Verbinde neu …'); verbinde(c, S.schau); } }, 'Neu verbinden')); }
+  function lobbyHinweis() {
+    if (!LB || S.seite !== 'lobby') return; const t = leitungsHinweis(), k = t ? t.join('|') : ''; if (LB.hink === k) return; LB.hink = k; LB.hin.hidden = !t; if (S.rolle === 'gast') fussNeu(LB.fuss);
+    if (t) LB.hin.replaceChildren(...[icon('achtung'), h('div', null, h('b', null, t[0]), h('p', null, t[1])), S.rolle === 'mit' ? h('button.knopf', { onclick: () => { const c = S.code; melde('Verbinde neu …'); verbinde(c, S.schau); } }, 'Neu verbinden') : null].filter(Boolean));
+  }
 
   /* ---------- Rundeninfo vor dem Start ---------- */
   let infoUhr = 0;
@@ -4273,7 +4424,7 @@ var qrcode = function() {
   /* ---------- Spielansicht ---------- */
   let SP = null;
   function spielSeite() {
-    const L = S.L; S.leute = new Map(Object.values(L.teil).map(t => [t.nr, t])); const ich = L.teil[S.meinNr]; S.warn = ich ? R.GRAD[ich.grad].warn : 3; S.zielt = false; S.namen = 5; S.evi = 0; if (!S.z || S.z.t > 200) S.z = null; SP = { chips: {} };
+    const L = S.L; S.leute = new Map(Object.values(L.teil).map(t => [t.nr, t])); const ich = L.teil[S.meinNr]; S.warn = ich ? R.GRAD[ich.grad].warn : 3; S.zielt = false; S.namen = 5; S.evi = 0; if (!S.z || S.z.t > 200) { S.z = null; S.G.leeren(); } SP = { chips: {} };
     const cv = h('canvas.feld', { role: 'img', 'aria-label': 'Spielfeld' }); SP.zeit = h('div.zeit', null, zeit(L.cfg.dauer)); SP.hud = h('ul.chips'); SP.gross = h('div.ansage', { 'aria-live': 'assertive' }); SP.zu = h('div.zuschauer', { hidden: true }); SP.band = h('div.band', { hidden: true });
     SP.pad = h('div.pad', null, h('div.kreuz', { role: 'group', 'aria-label': 'Steuerkreuz' }, ['Hoch', 'Rechts', 'Runter', 'Links'].map((n, d) => h('button.p' + d, { 'aria-label': n, tabindex: '-1' })), h('i')));
     SP.mt = h('button.meteor', { 'aria-label': 'Meteorit abfeuern' }, h('span.ring'), h('span.text', null, h('b', null, 'Meteorit'), h('small', null, ''))); SP.sn = h('div.spruchwahl', { hidden: true }, SPRUECHE.map((t, i) => h('button', { onclick: () => { SP.sn.hidden = true; S.SL ? S.SL.spruch(S.meinNr, i) : S.MS && S.MS.schick({ t: 'sn', n: i }); } }, t)));
@@ -4285,7 +4436,7 @@ var qrcode = function() {
   function messen() { if (!SP) return; const b = SP.cv.parentElement.getBoundingClientRect(), s = Math.floor(Math.min(b.width, b.height)), dpr = Math.min(2, window.devicePixelRatio || 1); if (s < 50) return; SP.cv.style.width = SP.cv.style.height = s + 'px'; bild.groesse(s * dpr); }
   addEventListener('resize', () => requestAnimationFrame(messen)); addEventListener('orientationchange', () => setTimeout(messen, 250));
   function neuerStand(a) {
-    if (!S.L || !S.L.cfg) return; if (S.z && a.t < S.z.t && S.z.t - a.t < 200) return; const j = performance.now(); if (S.z && a.t < S.z.t) { if (bild) bild.leeren(); S.evi = 0; } S.z = R.entpacken(a, S.L.cfg.karte);
+    if (!S.L || !S.L.cfg) return; if (S.z && a.t < S.z.t && S.z.t - a.t < 200) return; const j = performance.now(); if (S.z && a.t < S.z.t) { if (bild) bild.leeren(); S.evi = 0; } S.z = R.entpacken(a, S.L.cfg.karte); if (S.rolle === 'mit') S.G.rein(S.z, S.L.cfg, S.meinNr, j);
     const soll = a.t - j * R.TPS / 1000; S.takt0 = S.takt0 && Math.abs(S.takt0 - soll) < 12 ? S.takt0 + (soll - S.takt0) * (soll > S.takt0 ? .5 : .06) : soll; toene(); hudNeu();
   }
   const taktJetzt = j => S.z ? Math.min(S.z.t + 14, S.takt0 + j * R.TPS / 1000) : 0;
@@ -4302,21 +4453,25 @@ var qrcode = function() {
   function hudNeu() {
     if (!SP || !S.L) return; const L = S.L, st = new Map((S.z ? S.z.s : []).map(s => [s.nr, s])), teil = Object.values(L.teil);
     for (const p of teil) {
-      let c = SP.chips[p.nr]; if (!c) { c = SP.chips[p.nr] = { e: h('li' + (p.nr === S.meinNr ? '.ich' : ''), { style: '--f:' + B.farbe(p.farbe, 'peppig') + (L.cfg.teams ? ';--t:' + (p.team ? '#3d8bff' : '#ff4a4a') : '') }), n: h('span.n', null, p.name), p: h('b', null, '0'), l: h('span.leben') }; c.e.append(c.n, c.p, c.l); SP.hud.append(c.e); }
-      const s = st.get(p.nr); if (!s) continue; const max = R.GRAD[p.grad].leben, wz = wiederIn(s), k = wz + '|' + s.punkte + '|' + s.leben + '|' + (s.tot ? 1 : 0) + '|' + s.weg; if (c.k === k) continue; c.k = k; c.p.textContent = s.punkte; c.l.replaceChildren(...(wz ? [h('em', null, 'neu in ' + wz + ' s')] : Array.from({ length: max }, (_, i) => h('i' + (i < s.leben ? '.voll' : ''))))); c.e.classList.toggle('tot', !!s.tot); c.e.classList.toggle('fort', !!s.weg);
+      let c = SP.chips[p.nr]; if (!c) { c = SP.chips[p.nr] = { e: h('li' + (p.nr === S.meinNr ? '.ich' : ''), { style: '--f:' + B.farbe(p.farbe, 'peppig') + (L.cfg.teams ? ';--t:' + (p.team ? '#3d8bff' : '#ff4a4a') : '') }), n: h('span.n', null, p.name), p: h('b', null, '0'), l: h('span.leben'), g: h('span.ping', { hidden: true, title: 'Antwortzeit' }) }; c.e.append(c.n, c.p, h('span.unten', null, c.l, c.g)); SP.hud.append(c.e); pingZeigen(c.g, p.nr); }
+      const s = st.get(p.nr); if (!s) continue; const max = R.GRAD[p.grad].leben, wz = wiederIn(s), k = wz + '|' + s.punkte + '|' + s.leben + '|' + (s.tot ? 1 : 0) + '|' + s.weg; if (c.k === k) continue; c.k = k; c.p.textContent = s.punkte; c.l.replaceChildren(...(wz ? [h('em', null, 'neu in ' + wz + ' s')] : Array.from({ length: max }, (_, i) => h('i' + (i < s.leben ? '.voll' : ''))))); c.g.style.display = wz ? 'none' : ''; c.e.classList.toggle('tot', !!s.tot); c.e.classList.toggle('fort', !!s.weg);
     }
     const n = st.size || teil.length; SP.hud.dataset.n = n; const ich = st.get(S.meinNr); const mitte = !L.teil[S.meinNr] || !ich && S.z; SP.zu.hidden = S.schau || !(mitte || (ich && ich.tot)); if (S.schau && S.z) { const ue = L.cfg.modus === 'ueberleben'; S.z.s.slice().sort((a, b) => ue ? !!a.tot - !!b.tot || b.punkte - a.punkte : b.punkte - a.punkte || b.leben - a.leben).forEach((s, i) => { const c = SP.chips[s.nr]; if (c) c.e.style.order = i; }); } const wi = ich ? wiederIn(ich) : 0; if (!SP.zu.hidden) SP.zu.textContent = mitte ? 'Du schaust zu. Ab der nächsten Runde bist du dabei.' : wi ? 'Neue Leben in ' + wi + ' s' + (L.cfg.rache ? '. Räche dich mit Meteoriten!' : '') : L.cfg.rache ? 'Ausgeschieden. Räche dich mit Meteoriten!' : 'Ausgeschieden. Deine Punkte zählen weiter.';
   }
   function malen(j, dt) {
-    if (!SP || !S.L) return; if (!S.z) return; const L = S.L, t = taktJetzt(j), los = Math.round(L.cfg.vorlauf * R.TPS), ich = S.z.s.find(s => s.nr === S.meinNr);
+    if (!SP || !S.L) return; if (!S.z) return; const mit = S.rolle === 'mit' && S.G.neu, b = mit ? S.G.bild(S.L.cfg, S.meinNr, j) : null; if (mit) eingabeSenden(j); const L = S.L, t = mit ? b.takt : taktJetzt(j), los = Math.round(L.cfg.vorlauf * R.TPS), ich = S.z.s.find(s => s.nr === S.meinNr);
     if (S.z.phase === 'vorlauf') { const c = Math.ceil((los - t) / R.TPS); if (c !== S.countdown && c > 0) { S.countdown = c; ansage(String(c), 950); T.fx('zahl'); } S.namen = 5; } else S.namen = Math.max(0, S.namen - dt);
     const um = L.cfg.modus === 'punkte', rest = um ? L.cfg.dauer - Math.max(0, t - los) / R.TPS : Math.max(0, t - los) / R.TPS; const zt = um ? zeit(rest) : zeit(Math.floor(rest)); if (SP.zeit.textContent !== zt) { SP.zeit.textContent = zt; SP.zeit.classList.toggle('knapp', um && rest <= 10); }
-    SP.pad.classList.toggle('dreh', !!(ich && !ich.tot && ich.dreh > t)); S.zielt = !!(ich && ich.ziel > t); bild.setze(P.theme, L.cfg.karte); if (bild.px < 100) messen(); bild.zeichne({ z: S.z, leute: S.leute, ich: S.meinNr, warn: S.warn, takt: t, namen: S.namen, zielt: S.zielt }, j, dt);
+    SP.pad.classList.toggle('dreh', !!(ich && !ich.tot && ich.dreh > t)); S.zielt = !!(ich && ich.ziel > t); bild.setze(P.theme, L.cfg.karte); if (bild.px < 100) messen(); bild.zeichne({ z: mit ? b.z : S.z, leute: S.leute, ich: S.meinNr, warn: S.warn, takt: t, namen: S.namen, zielt: S.zielt }, j, dt);
     if (ich) { const g = L.cfg.lade * R.TPS, darf = !ich.tot || L.cfg.rache, an = Math.max(0, Math.min(1, 1 - (ich.lade - t) / g)), voll = an >= 1 && darf && !S.zielt && S.z.phase === 'lauf'; SP.mt.style.setProperty('--an', (an * 360).toFixed(0) + 'deg'); const zu = S.zielt ? 'zielt' : voll ? 'voll' : darf ? 'laedt' : 'aus'; if (SP.mz !== zu) { SP.mz = zu; SP.mt.dataset.z = zu; if (zu === 'voll') { T.fx('bereit'); } } const tx = S.zielt ? 'Ziel antippen: ' + Math.ceil((ich.ziel - t) / R.TPS) : voll ? 'Bereit' : darf ? Math.max(1, Math.ceil((ich.lade - t) / R.TPS)) + ' s' : 'Vorbei'; const sm = SP.mt.querySelector('small'); if (sm.textContent !== tx) sm.textContent = tx; } else { SP.mt.dataset.z = 'aus'; }
     if (S.MS && !S.lost && performance.now() - (S.MS.leitung ? S.MS.leitung.zuletzt : 0) > 1800 && S.L.phase === 'spiel') { SP.band.hidden = false; SP.band.textContent = 'Warte auf den Gastgeber …'; SP.wartet = true; } else if (SP.wartet && !S.lost) { SP.wartet = false; banner(); }
   }
   function banner() { const t = S.lost || (S.L && S.L.pause) || ''; if (SP) { SP.band.hidden = !t; SP.band.textContent = t; } else if (S.lost) melde(S.lost, 4000); }
-  const lenke = d => { if (S.SL) S.SL.lenken(d); else if (S.MS) S.MS.schick({ t: 'l', d }); }, feuer = () => { if (S.SL) S.SL.feuern(); else if (S.MS) S.MS.schick({ t: 'f' }); }, ziele = c => { if (S.SL) S.SL.zielen(c); else if (S.MS) S.MS.schick({ t: 'zl', c }); };
+  /* Mitspieler: Jede Eingabe geht sofort los und danach alle 50 ms wieder mit, bis der Gastgeber sie bestätigt. So kostet ein verlorenes Paket fast nichts. */
+  let eingabeZeit = 0;
+  function eingabeSenden(j, sofort) { if (!S.MS || !S.L || !S.G.offen.length) return; const um = S.leitungsArt === 'umweg'; if (!sofort && j - eingabeZeit < (um ? 350 : 50)) return; eingabeZeit = j; S.MS.schick({ t: 'e', r: S.L.rid, q: S.G.paket() }, um); }
+  const eingabe = (a, v) => { if (!S.MS || S.schau) return; const j = performance.now(); S.G.druck(a, v, j); eingabeSenden(j, true); };
+  const lenke = d => { if (S.SL) S.SL.lenken(d); else eingabe('l', d); }, feuer = () => { if (S.SL) S.SL.feuern(); else eingabe('f'); }, ziele = c => { if (S.SL) S.SL.zielen(c); else eingabe('z', c); };
   function steuerung() {
     /* Schon das Berühren zählt. Die ganze Fläche ist in vier Richtungen geteilt, knapp daneben trifft also auch. Der zuletzt aufgesetzte Finger gilt. */
     const pad = SP.pad, kr = pad.querySelector('.kreuz'); let id = null, letzte = -1; const zeigR = d => { kr.dataset.d = d; };
@@ -4343,6 +4498,7 @@ var qrcode = function() {
     const teile = [h('div.siegkopf', null, h('h1', null, sieger), rekord && rekordRid === L.rid ? h('p.rekord', null, 'Neuer Rekord auf diesem Gerät: ' + rekord.name + ' mit ' + rekord.punkte + ' Punkten') : null, podest), abschnitt('Diese Runde', tab)]; if (e.teams) teile.push(abschnitt('Teams', h('table', null, e.teams.map(t => h('tr', null, h('td', null, 'Team ' + (t.team ? 'Blau' : 'Rot')), h('td.r', null, h('b', null, t.punkte + ' Punkte')))))));
     if (L.tur) { const r = Object.entries(L.tur.p).sort((a, b) => b[1].p - a[1].p || b[1].s - a[1].s); teile.push(abschnitt(L.tur.runde >= L.tur.von ? 'Turnier-Endstand: ' + r[0][1].n + ' gewinnt' : 'Turnier nach Runde ' + L.tur.runde + ' von ' + L.tur.von, h('table', null, r.map(([, x], i) => h('tr', null, h('td', null, (i + 1) + '.'), h('td', null, x.n), h('td.r', null, h('b', null, x.p + ' Turnierpunkte'))))))); }
     if (e.titel.length) teile.push(abschnitt('Auszeichnungen', h('ul.titelliste', null, e.titel.map(t => h('li', { style: '--f:' + B.farbe(w(t.nr).farbe, 'peppig') }, h('b', null, t.titel), h('span', null, w(t.nr).name + ', ' + t.text))))));
+    if (e.netz && e.netz.length) { const g = x => x.w === 'umweg' || x.v > 15 ? 'schlecht' : x.v > 5 && guete(x.m) === 'gut' ? 'mittel' : guete(x.m), un = e.netz.filter(x => g(x) !== 'gut'); teile.push(abschnitt('Verbindung', auf(un.length ? 'Nicht ganz rund bei ' + namen(un.map(x => w(x.nr).name)) : 'Bei allen gut', 'Antwortzeiten dieser Runde', [...e.netz.map(x => w(x.nr).name + ': im Mittel ' + x.m + ' ms, schlechtester Wert ' + x.s + ' ms, ' + x.v + ' % verloren, ' + (WEG[x.w] || 'verbunden')), 'Bis etwa 60 ms ist alles gut. Einzelne schlechte Werte gleicht das Spiel aus.', ...(un.length ? ['Was hilft: dasselbe WLAN, VPN oder Tailscale aus, näher an den Router, 5-GHz-WLAN.'] : [])]))); }
     teile.push(S.uebung ? h('div.fuss', null, h('div.knoepfe', null, h('button.knopf', { onclick: uebungSeite }, 'Ändern'), h('button.knopf.haupt', { onclick: () => { verlassen(); uebungStart(); } }, 'Nochmal'))) : S.schau ? h('p.hinweis', null, 'Warte auf die nächste Runde. Mitspielen mit Code ' + L.code + '.') : [h('div.knoepfe.links', null, h('button.knopf', { onclick: lobby }, 'Zur Lobby'), h('button.knopf', { onclick: gehen }, 'Verlassen')), ER.fuss]); zeige('ende', ...teile.flat()); endeNeu(); if (erste.some(x => x.platz === 1)) konfetti();
   }
   const endeNeu = () => { if (ER && S.seite === 'ende' && !S.uebung && S.L) fussNeu(ER.fuss); };
