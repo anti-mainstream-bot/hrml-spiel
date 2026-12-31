@@ -2,7 +2,7 @@
 /* HRML – Start ohne Internet. Immer zuerst frisch aus dem Netz, damit alle dieselbe Version haben.
    Nur wenn das Netz fehlt oder nach 4 Sekunden nicht geantwortet hat, kommt die gespeicherte Fassung. */
 'use strict';
-const LAGER = 'hrml-3.6', DATEIEN = ['./', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'];
+const LAGER = 'hrml-3.8', DATEIEN = ['./', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'];
 const frisch = u => fetch(u, { cache: 'no-cache' });
 
 self.addEventListener('install', e => e.waitUntil((async () => {
